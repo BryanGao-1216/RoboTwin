@@ -483,6 +483,7 @@ class Base_Task(gym.Env):
         return pkl_dic
 
     def get_robot_observation(self):
+        """Read synchronized robot labels independently of the render cameras."""
         pkl_dic = {"joint_action": {}, "endpose": {}}
         # endpose
         if self.data_type.get("endpose", False):

@@ -12,6 +12,9 @@ gen_task:
   - pick_dual_bottles
   - handover_block
   - stack_blocks_two
+# Each entry produces a separate version. camera_static moves the head camera,
+# appearance changes the task objects' materials, robot changes the arm materials,
+# and layout adds visible distractors without collision bodies.
 perturbations: [background, lighting, camera_static, appearance, robot, layout]
 seed: 0
 fps: 15

@@ -107,6 +107,8 @@ def render_member(task, cfg, folder, index, seed, condition, baseline, output, p
         cameras = {}
         # As in RoboTwin HDF5 v1, the terminal pose supplies the final action
         # target. Every RGB row depicts the state at the start of that interval.
+        # update_render reads the restored entity poses. A physics step here
+        # would overwrite them with the solver's last state.
         for pose in poses[:-1]:
             task.scene.unpack_poses(pose.tobytes())
             if set_camera:

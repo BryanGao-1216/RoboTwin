@@ -61,6 +61,7 @@ class Base_Task(gym.Env):
         # random.seed(kwags.get('seed', 0))
 
         self.FRAME_IDX = 0
+        self.after_simulation_step = None
         self.task_name = kwags.get("task_name")
         self.save_dir = kwags.get("save_path", "data")
         self.ep_num = kwags.get("now_ep_num", 0)
@@ -172,7 +173,7 @@ class Base_Task(gym.Env):
         def check(times):
             nonlocal self, is_stable, actors_list, actors_pose_list
             for _ in range(times):
-                self.scene.step()
+                self._step_scene()
                 for idx, actor in enumerate(actors_list):
                     actors_pose_list[idx].append(actor.get_pose())
 
@@ -186,7 +187,7 @@ class Base_Task(gym.Env):
 
         is_stable = True
         for _ in range(2000):
-            self.scene.step()
+            self._step_scene()
         for idx, actor in enumerate(actors_list):
             actors_pose_list.append([actor.get_pose()])
         check(500)
@@ -412,10 +413,15 @@ class Base_Task(gym.Env):
             **kwags,
         )
         self.cameras.load_camera(self.scene)
-        self.scene.step()  # run a physical step
+        self._step_scene()  # run a physical step
         self.scene.update_render()  # sync pose from SAPIEN to renderer
 
     # =========================================================== Sapien ===========================================================
+
+    def _step_scene(self):
+        self.scene.step()
+        if self.after_simulation_step is not None:
+            self.after_simulation_step(self)
 
     def _update_render(self):
         """
@@ -441,8 +447,6 @@ class Base_Task(gym.Env):
         pkl_dic = {
             "observation": {},
             "pointcloud": [],
-            "joint_action": {},
-            "endpose": {},
         }
 
         pkl_dic["observation"] = self.cameras.get_config()
@@ -470,6 +474,16 @@ class Base_Task(gym.Env):
             depth = self.cameras.get_depth()
             for camera_name in depth.keys():
                 pkl_dic["observation"][camera_name].update(depth[camera_name])
+        pkl_dic.update(self.get_robot_observation())
+        # pointcloud
+        if self.data_type.get("pointcloud", False):
+            pkl_dic["pointcloud"] = self.cameras.get_pcd(self.data_type.get("conbine", False))
+
+        self.now_obs = deepcopy(pkl_dic)
+        return pkl_dic
+
+    def get_robot_observation(self):
+        pkl_dic = {"joint_action": {}, "endpose": {}}
         # endpose
         if self.data_type.get("endpose", False):
             norm_gripper_val = [
@@ -493,11 +507,6 @@ class Base_Task(gym.Env):
             pkl_dic["joint_action"]["right_arm"] = right_jointstate[:-1]
             pkl_dic["joint_action"]["right_gripper"] = right_jointstate[-1]
             pkl_dic["joint_action"]["vector"] = np.array(left_jointstate + right_jointstate)
-        # pointcloud
-        if self.data_type.get("pointcloud", False):
-            pkl_dic["pointcloud"] = self.cameras.get_pcd(self.data_type.get("conbine", False))
-
-        self.now_obs = deepcopy(pkl_dic)
         return pkl_dic
 
     def save_camera_rgb(self, save_path, camera_name='head_camera'):
@@ -941,7 +950,7 @@ class Base_Task(gym.Env):
                 )
                 now_right_id += 1
 
-            self.scene.step()
+            self._step_scene()
             if self.render_freq and i % self.render_freq == 0:
                 self._update_render()
                 self.viewer.render()
@@ -1534,7 +1543,7 @@ class Base_Task(gym.Env):
                     right_gripper["per_step"],
                 )  # TODO
 
-            self.scene.step()
+            self._step_scene()
 
             if self.render_freq and control_idx % self.render_freq == 0:
                 self._update_render()
@@ -1724,7 +1733,7 @@ class Base_Task(gym.Env):
 
                 now_right_id += 1
 
-            self.scene.step()
+            self._step_scene()
             self._update_render()
                 
             if self.check_success():

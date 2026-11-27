@@ -1,13 +1,16 @@
 #!/bin/bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
 
-task_name=${1}
-task_config=${2}
-gpu_id=${3}
-
-export CUDA_VISIBLE_DEVICES=${gpu_id}
-
-PYTHONWARNINGS=ignore::UserWarning \
-python scripts/collect_data.py $task_name $task_config
-# The third level is the embodiment directory (aloha_agilex by default),
-# so clean caches for whichever embodiment was collected.
-rm -rf "data/${task_config}/${task_name}"/*/.cache
+export PYTHONWARNINGS=ignore::UserWarning
+if [[ ${1:-bench_same} == bench_same || ${1:-} == *.yml || ${1:-} == *.yaml ]]; then
+    if (( $# > 2 )); then echo "Usage: bash collect_data.sh bench_same [GPU]" >&2; exit 2; fi
+    config=${1:-bench_same}
+    if [[ $config == bench_same ]]; then config=env_cfg/bench_same.yml; fi
+    export CUDA_VISIBLE_DEVICES="${2:-${CUDA_VISIBLE_DEVICES:-0}}"
+    exec python -u scripts/collect_bench_same.py "$config"
+fi
+if (( $# != 3 )); then echo "Usage: bash collect_data.sh TASK CONFIG GPU" >&2; exit 2; fi
+export CUDA_VISIBLE_DEVICES="$3"
+python scripts/collect_data.py "$1" "$2"
+rm -rf -- "data/$2/$1"/*/.cache

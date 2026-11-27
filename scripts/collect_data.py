@@ -22,7 +22,7 @@ current_file_path = os.path.abspath(__file__)
 parent_directory = os.path.dirname(current_file_path)
 
 
-def build_episode_instructions(args, episode_info, episode_idx, seed):
+def episode_instructions(args, episode_info, episode_idx, seed):
     fallback = args["task_name"].replace("_", " ")
     info = episode_info.get("info", {}) if isinstance(episode_info, dict) else {}
     generated = generate_episode_descriptions(
@@ -38,6 +38,11 @@ def build_episode_instructions(args, episode_info, episode_idx, seed):
         if not episode_descriptions.get(split):
             episode_descriptions[split] = [fallback]
 
+    return episode_descriptions
+
+
+def build_episode_instructions(args, episode_info, episode_idx, seed):
+    episode_descriptions = episode_instructions(args, episode_info, episode_idx, seed)
     instruction_dir = os.path.join(args["save_path"], "instruction")
     os.makedirs(instruction_dir, exist_ok=True)
     with open(
@@ -75,16 +80,7 @@ def get_embodiment_config(robot_file):
     return embodiment_args
 
 
-def main(task_name=None, task_config=None):
-
-    task = class_decorator(task_name)
-    config_path = os.path.join(CONFIGS_PATH, f"{task_config}.yml")
-
-    with open(config_path, "r", encoding="utf-8") as f:
-        args = yaml.load(f.read(), Loader=yaml.FullLoader)
-
-    args['task_name'] = task_name
-
+def configure_embodiment(args):
     embodiment_type = args.get("embodiment")
     embodiment_config_path = os.path.join(CONFIGS_PATH, "_embodiment_config.yml")
 
@@ -116,6 +112,21 @@ def main(task_name=None, task_config=None):
         embodiment_name = str(embodiment_type[0])
     else:
         embodiment_name = str(embodiment_type[0]) + "+" + str(embodiment_type[1])
+
+    return embodiment_name
+
+
+def main(task_name=None, task_config=None):
+
+    task = class_decorator(task_name)
+    config_path = os.path.join(CONFIGS_PATH, f"{task_config}.yml")
+
+    with open(config_path, "r", encoding="utf-8") as f:
+        args = yaml.load(f.read(), Loader=yaml.FullLoader)
+
+    args['task_name'] = task_name
+
+    embodiment_name = configure_embodiment(args)
 
     # show config
     print("============= Config =============\n")

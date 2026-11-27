@@ -270,18 +270,18 @@ class Camera:
         world_cam_mat44[:3, 3] = world_cam_pos
         self.world_camera2.entity.set_pose(sapien.Pose(world_cam_mat44))
 
-    def update_picture(self):
-        # camera
+    def _rgb_cameras(self, names=None):
+        cameras = {}
         if self.collect_wrist_camera:
-            self.left_camera.take_picture()
-            self.right_camera.take_picture()
+            cameras.update(left_camera=self.left_camera, right_camera=self.right_camera)
+        cameras.update(zip(self.static_camera_name, self.static_camera_list))
+        if names is None:
+            return cameras
+        return {name: cameras[name] for name in names}
 
-        for camera in self.static_camera_list:
+    def update_picture(self, names=None):
+        for camera in self._rgb_cameras(names).values():
             camera.take_picture()
-
-        # ================================= sensor camera =================================
-        # self.head_sensor.take_picture()
-        # self.head_sensor.compute_depth()
 
     def update_wrist_camera(self, left_pose, right_pose):
         """
@@ -320,47 +320,14 @@ class Camera:
         # print(res)
         return res
 
-    def get_rgb(self) -> dict:
-        rgba = self.get_rgba()
-        rgb = {}
-        for camera_name, camera_data in rgba.items():
-            rgb[camera_name] = {}
-            rgb[camera_name]["rgb"] = camera_data["rgba"][:, :, :3]  # Exclude alpha channel
-        return rgb
-    
-    # Get Camera RGBA
-    def get_rgba(self) -> dict:
+    def get_rgb(self, names=None) -> dict:
+        return {name: {"rgb": data["rgba"][:, :, :3]} for name, data in self.get_rgba(names).items()}
 
-        def _get_rgba(camera):
-            camera_rgba = camera.get_picture("Color")
-            camera_rgba_img = (camera_rgba * 255).clip(0, 255).astype("uint8")
-            return camera_rgba_img
-
-        # ================================= sensor camera =================================
-        # def _get_sensor_rgba(sensor):
-        #     camera_rgba = sensor.get_rgb()
-        #     camera_rgba_img = (camera_rgba * 255).clip(0, 255).astype("uint8")[:,:,:3]
-        #     return camera_rgba_img
-
+    def get_rgba(self, names=None) -> dict:
         res = {}
-
-        if self.collect_wrist_camera:
-            res["left_camera"] = {}
-            res["right_camera"] = {}
-            res["left_camera"]["rgba"] = _get_rgba(self.left_camera)
-            res["right_camera"]["rgba"] = _get_rgba(self.right_camera)
-
-        for camera, camera_name in zip(self.static_camera_list, self.static_camera_name):
-            if camera_name == "head_camera":
-                if self.collect_head_camera:
-                    res[camera_name] = {}
-                    res[camera_name]["rgba"] = _get_rgba(camera)
-            else:
-                res[camera_name] = {}
-                res[camera_name]["rgba"] = _get_rgba(camera)
-        # ================================= sensor camera =================================
-        # res['head_sensor']['rgb'] = _get_sensor_rgba(self.head_sensor)
-
+        for name, camera in self._rgb_cameras(names).items():
+            rgba = (camera.get_picture("Color") * 255).clip(0, 255).astype("uint8")
+            res[name] = {"rgba": rgba}
         return res
 
     def get_observer_rgb(self) -> dict:

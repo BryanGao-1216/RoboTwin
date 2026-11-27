@@ -1,4 +1,4 @@
-export HF_LEROBOT_HOME=/vendor/lerobot
+export HF_LEROBOT_HOME=/home/gaowenbin/workspace/datasets/robotwin-same
 
 python XPolicyLab/scripts/transform_lerobot_v30_format.py \
   "demo.*.aloha_agilex" \

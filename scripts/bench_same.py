@@ -16,6 +16,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "env_cfg/bench_same.yml"
 CONDITIONS = ("background", "lighting", "camera_static", "appearance", "robot", "layout")
+MATERIAL_CONDITIONS = {"background", "appearance", "robot"}
+MATERIAL_RENDER_VERSION = 2
+
+
+def needs_material_refresh(record):
+    return (record["perturbation"] in MATERIAL_CONDITIONS
+            and record.get("material_render_version", 1) < MATERIAL_RENDER_VERSION)
 
 
 def _names(values, key):
@@ -121,7 +128,20 @@ def conversion_inputs(cfg):
                 files.append(path)
                 records[path] = record
         targets.append(("bench_same", task, cfg["embodiment_dir"], files[0].parent.parent, files))
+    if any(needs_material_refresh(record) for record in records.values()):
+        print("This input includes older material renders. Run collect_data.sh with the same YAML "
+              "to refresh background, appearance and robot from the saved baseline poses.")
     return targets, records
+
+
+def verify_material_inputs(records):
+    # A concurrent collection can replace an old HDF5 between selection and
+    # encoding. Only publish videos with the provenance that was selected.
+    for path, selected in records.items():
+        if selected["perturbation"] in MATERIAL_CONDITIONS:
+            with h5py.File(path, "r") as f:
+                if json.loads(f["pairing"].attrs["record"]) != selected:
+                    raise RuntimeError(f"{path} changed during conversion. Retry after collection finishes.")
 
 
 def write_episode_pairing(root, records):

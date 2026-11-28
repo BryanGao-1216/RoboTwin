@@ -323,6 +323,11 @@ class Camera:
     def get_rgb(self, names=None) -> dict:
         return {name: {"rgb": data["rgba"][:, :, :3]} for name, data in self.get_rgba(names).items()}
 
+    def get_entity_masks(self, entity_ids, names):
+        # The second segmentation channel is the entity's per-scene ID.
+        return {name: np.isin(camera.get_picture("Segmentation")[..., 1], entity_ids)
+                for name, camera in self._rgb_cameras(names).items()}
+
     def get_rgba(self, names=None) -> dict:
         res = {}
         for name, camera in self._rgb_cameras(names).items():

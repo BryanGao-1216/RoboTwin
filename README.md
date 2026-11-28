@@ -185,6 +185,8 @@ Useful flags: `--repo_id` (output dataset name), `--max_episode` (cap episodes p
 
 For the paired benchmark, `--max_episode 3` exports up to the first three source trajectories per task, limited by the YAML's `episode_num`. Each exported group includes its baseline and every selected perturbation.
 
+To refresh material variants, rerun `collect_data.sh` with the original collection YAML, then run `get_lerobotv3.sh` with that YAML. The collector uses the saved baseline poses to replace older `background`, `appearance` and `robot` renders. It compares up to five matching frames across the head and wrist cameras. Each refreshed episode's `material_rgb_check` in `meta/pairing.jsonl` reports the strongest sampled change per camera with enough visible target pixels.
+
 ## 4. Modify Task Config
 ☝️ See [RoboTwin 2.0 Tasks Configurations Doc](https://robotwin-platform.github.io/doc/usage/configurations.html) for more details.
 

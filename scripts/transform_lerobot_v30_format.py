@@ -595,7 +595,8 @@ def convert_targets(args, repo_id, root, target_inputs, metadata_by_target, targ
     if records:
         if len(pairing) != len(records) or len(pairing) != dataset.meta.total_episodes:
             raise ValueError("Incomplete paired export")
-        from scripts.bench_same import write_episode_pairing
+        from scripts.bench_same import verify_material_inputs, write_episode_pairing
+        verify_material_inputs(records)
         write_episode_pairing(root, pairing)
     print(f"Unified target dims per arm: {target_dims}")
 

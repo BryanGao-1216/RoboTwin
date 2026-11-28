@@ -8,16 +8,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+import cv2
 import h5py
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from data.decode_image_bit import encode_image_bit
+from data.decode_image_bit import decode_image_bit, encode_image_bit
 from envs.bench_same_visuals import NoLayoutSpace, render_condition
 from envs.utils.create_actor import UnStableError
 from envs.utils.pkl2hdf5 import CAMERA_MAP, create_xpolicylab_hdf5
 from scripts.bench_same import (
-    CONFIG, capture_settings, load_config, read_member, source_directory, trajectory_digest,
+    CONFIG, MATERIAL_CONDITIONS, MATERIAL_RENDER_VERSION, capture_settings, load_config,
+    needs_material_refresh, read_member, source_directory, trajectory_digest,
 )
 from scripts.collect_data import class_decorator, configure_embodiment, episode_instructions
 
@@ -85,6 +87,36 @@ class Trajectory:
             f.create_group("pairing").create_dataset("physics_steps", data=self.steps, dtype="int64")
 
 
+def check_material_rgb(baseline, rendered, masks, condition):
+    # Compare the actual saved JPEGs on the same pose and camera. Ignore silhouettes
+    # and smooth ray-tracing noise before measuring the median colour change.
+    best = {}
+    kernel = np.ones((5, 5), np.uint8)
+    with h5py.File(baseline, "r") as source:
+        for frame, views in masks.items():
+            for name, mask in views.items():
+                interior = cv2.erode(mask.astype("uint8"), kernel).astype(bool)
+                pixels = int(interior.sum())
+                if pixels < 16:
+                    continue
+                camera = CAMERA_MAP[name]
+                stream = f"vision/{camera}/colors"
+                original = decode_image_bit(source[stream][frame])
+                changed = decode_image_bit(rendered[stream][frame])
+                difference = cv2.absdiff(cv2.GaussianBlur(original, (5, 5), 0),
+                                         cv2.GaussianBlur(changed, (5, 5), 0))
+                delta = float(np.median(difference[interior].max(axis=1)))
+                if camera not in best or delta > best[camera]["median_rgb_delta"]:
+                    best[camera] = {"frame": frame, "target_pixels": pixels, "median_rgb_delta": delta}
+    # Require a visible change in at least one of the three exported streams.
+    if not any(view["median_rgb_delta"] >= 8 for view in best.values()):
+        raise ValueError(f"{condition}: no visible RGB change on target surfaces relative to {baseline}. "
+                         f"Expected a median channel difference of at least 8/255 in one view. Measured {best}")
+    print(f"    {condition} RGB delta (0-255): " +
+          ", ".join(f"{cam}={view['median_rgb_delta']:g}" for cam, view in best.items()), flush=True)
+    return best
+
+
 def render_member(task, cfg, folder, index, seed, condition, baseline, output, poses, pose_digest):
     key = f"{folder.as_posix()}/{seed}/{condition}".encode()
     visual_seed = int.from_bytes(hashlib.sha256(key).digest()[:8], "big")
@@ -103,18 +135,26 @@ def render_member(task, cfg, folder, index, seed, condition, baseline, output, p
                         src.copy(src["vision"][name], vision, name=name)
 
     task.scene.unpack_poses(poses[0].tobytes())
+    masks = {}
+    sample_frames = set()
+    if condition in MATERIAL_CONDITIONS:
+        frames = len(poses) - 1
+        sample_frames = set(np.linspace(0, frames - 1, min(5, frames), dtype=int))
     with render_condition(task, condition, visual_seed, poses) as (parameters, set_camera):
         cameras = {}
         # As in RoboTwin HDF5 v1, the terminal pose supplies the final action
         # target. Every RGB row depicts the state at the start of that interval.
         # update_render reads the restored entity poses. A physics step here
         # would overwrite them with the solver's last state.
-        for pose in poses[:-1]:
+        for frame, pose in enumerate(poses[:-1]):
             task.scene.unpack_poses(pose.tobytes())
             if set_camera:
                 set_camera()
             task.scene.update_render()
             task.cameras.update_picture(names)
+            if frame in sample_frames:
+                masks[frame] = task.cameras.get_entity_masks(
+                    parameters["target_entity_ids"], ("head_camera", "left_camera", "right_camera"))
             calibration = task.cameras.get_config()
             for name, values in task.cameras.get_rgb(names).items():
                 if name not in CAMERA_MAP:
@@ -143,6 +183,9 @@ def render_member(task, cfg, folder, index, seed, condition, baseline, output, p
             "trajectory_sha256": trajectory_digest(f),
             "scene_poses_sha256": pose_digest,
         }
+        if condition in MATERIAL_CONDITIONS:
+            record["material_rgb_check"] = check_material_rgb(baseline, f, masks, condition)
+            record["material_render_version"] = MATERIAL_RENDER_VERSION
         f["pairing"].attrs["record"] = json.dumps(record)
 
 
@@ -155,8 +198,7 @@ def collect_group(task, args, cfg, index, seed, folder, missing):
         stage = Path(tmp) / target.name
         stage.mkdir()
         if baseline.exists():
-            # Extend the exact original rollout, even after a restart. No
-            # planner/physics replay and no overwriting existing conditions.
+            # Render missing or outdated conditions from the original snapshots.
             with h5py.File(baseline, "r") as f:
                 if scene_layout(task.scene) != json.loads(f["replay"].attrs["scene_layout"]):
                     raise ValueError(f"Scene assets/entity order differ from {baseline}")
@@ -185,7 +227,7 @@ def collect_group(task, args, cfg, index, seed, folder, missing):
                           stage / f"{condition}.hdf5", poses, pose_digest)
         if target.exists():
             for file in stage.iterdir():
-                file.rename(target / file.name)
+                file.replace(target / file.name)
         else:
             stage.rename(target)
     return True
@@ -212,13 +254,15 @@ def collect_task(cfg, name):
             if existing:
                 source = read_member(cfg, name, index, "baseline", verify=True)
                 seed = source["source_seed"]
-                for condition in cfg["conditions"]:
+                for condition in cfg["conditions"][1:]:  # baseline was verified above
                     if not (cfg["root"] / folder / f"{condition}.hdf5").exists():
                         missing.append(condition)
                         continue
                     record = read_member(cfg, name, index, condition, verify=True)
                     if any(record[k] != source[k] for k in ("trajectory_sha256", "scene_poses_sha256", "source_seed")):
                         raise ValueError(f"Inconsistent pair in {folder}/{condition}.hdf5")
+                    if needs_material_refresh(record):
+                        missing.append(condition)
             else:
                 missing = cfg["conditions"]
             while missing:

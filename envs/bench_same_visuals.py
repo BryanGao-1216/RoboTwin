@@ -25,14 +25,27 @@ def _materials(bodies):
     return materials
 
 
-def _exclusive_materials(task, entities):
-    bodies = task.scene.render_system.render_bodies
-    selected = _materials(b for b in bodies if b.entity in entities)
+def _refresh_render_bodies(bodies):
+    # SAPIEN 3.0.0b1 rebuilds RT material/texture bindings on scene changes.
+    # Re-register just the visual components. Entity IDs and PhysX stay intact.
+    for body in bodies:
+        body.disable()
+        body.enable()
+
+
+@contextmanager
+def _edit_materials(task, entities, restore):
+    bodies = list(task.scene.render_system.render_bodies)
+    targets = [body for body in bodies if body.entity in entities and body.render_shapes]
+    selected = _materials(targets)
     others = _materials(b for b in bodies if b.entity not in entities)
     selected = [material for material in selected if material not in others]
     if not selected:
         raise ValueError("No independently editable render materials found for this condition")
-    return selected
+    # The stack restores the properties first, then refreshes the original look.
+    restore.callback(_refresh_render_bodies, targets)
+    yield selected
+    _refresh_render_bodies(targets)
 
 
 def _change(stack, obj, name, value):
@@ -45,7 +58,7 @@ def _scene_entities(task):
              for link in arm.get_links()}
     scenery = {task.table, task.wall.actor}
     objects = {entity for entity in task.scene.get_all_actors()
-               if entity not in scenery and entity.get_name() != "ground"}
+               if entity not in scenery and entity not in robot and entity.get_name() != "ground"}
     return robot, objects
 
 
@@ -54,13 +67,14 @@ def _background(task, rng, stack):
                   if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
     if not pool:
         raise FileNotFoundError(f"No background textures in {TEXTURES_PATH}/seen")
-    params = {}
+    params = {"target_entity_ids": [task.table.per_scene_id, task.wall.actor.per_scene_id]}
     for name, entity in (("table", task.table), ("wall", task.wall.actor)):
         file = pool[rng.integers(len(pool))]
         texture = sapien.render.RenderTexture2D(str(file))
-        for material in _exclusive_materials(task, {entity}):
-            _change(stack, material, "base_color_texture", texture)
-            _change(stack, material, "base_color", [1, 1, 1, 1])
+        with _edit_materials(task, {entity}, stack) as materials:
+            for material in materials:
+                _change(stack, material, "base_color_texture", texture)
+                _change(stack, material, "base_color", [1, 1, 1, 1])
         params[name] = file.relative_to(TEXTURES_PATH).as_posix()
     return params
 
@@ -78,19 +92,55 @@ def _lighting(task, rng, stack):
     return {"ambient": ambient, "lights": colors}
 
 
+def _tint_rgb(rgb, tint, robot_skin):
+    if robot_skin:
+        return 0.4 * rgb + 0.6 * tint
+    # Keep markings and the dominant hues of task cues such as red/green blocks.
+    # A small lift also makes the finish visible on dark objects.
+    return rgb * (0.30 + 0.50 * tint) + 0.12 * tint
+
+
+def _tinted_texture(texture, tint, robot_skin):
+    # In SAPIEN's rt/camera.rchit, diffuse texels override the material's
+    # base_color. Recolour a private copy so shared textures and alpha survive.
+    pixels = texture.download().copy(order="C")
+    integer = np.issubdtype(pixels.dtype, np.integer)
+    scale = np.iinfo(pixels.dtype).max if integer else 1.0
+    for channel, gain in enumerate(tint[:pixels.shape[-1]]):
+        values = pixels[..., channel]
+        tinted = _tint_rgb(values.astype(np.float32) / scale, gain, robot_skin)
+        values[:] = np.rint(np.clip(tinted, 0, 1) * scale) if integer else tinted
+    return sapien.render.RenderTexture2D(
+        pixels, texture.format, mipmap_levels=texture.mipmap_levels,
+        filter_mode=texture.filter_mode, address_mode=texture.address_mode,
+        srgb=texture.is_srgb and pixels.dtype == np.uint8,
+    )
+
+
 def _appearance(task, rng, stack, robot_skin):
     robot, objects = _scene_entities(task)
-    tint = rng.uniform(0.18, 0.85, 3)
+    targets = robot if robot_skin else objects
+    tint = rng.permutation(rng.uniform([0.08, 0.35, 0.80], [0.20, 0.55, 0.98])).astype(np.float32)
     roughness = float(rng.uniform(0.15, 0.45))
     metallic = float(rng.uniform(0.3, 0.65))
-    for material in _exclusive_materials(task, robot if robot_skin else objects):
-        color = np.array(material.base_color)
-        # Keep the identity colors of task markers (e.g. red/green blocks).
-        color[:3] = 0.3 * color[:3] + 0.7 * tint if robot_skin else color[:3] * tint
-        _change(stack, material, "base_color", color.tolist())
-        _change(stack, material, "roughness", roughness)
-        _change(stack, material, "metallic", metallic)
-    return {"tint": tint.tolist(), "roughness": roughness, "metallic": metallic}
+    textures = []
+    with _edit_materials(task, targets, stack) as materials:
+        for material in materials:
+            texture = material.base_color_texture
+            if texture is None:
+                color = np.array(material.base_color, dtype=np.float32)
+                color[:3] = _tint_rgb(color[:3], tint, robot_skin)
+                _change(stack, material, "base_color", color.tolist())
+            else:
+                tinted = next((result for source, result in textures if source == texture), None)
+                if tinted is None:
+                    tinted = _tinted_texture(texture, tint, robot_skin)
+                    textures.append((texture, tinted))
+                _change(stack, material, "base_color_texture", tinted)
+            _change(stack, material, "roughness", roughness)
+            _change(stack, material, "metallic", metallic)
+    return {"tint": tint.tolist(), "roughness": roughness, "metallic": metallic,
+            "target_entity_ids": sorted(entity.per_scene_id for entity in targets)}
 
 
 def _camera(task, rng):

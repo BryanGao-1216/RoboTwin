@@ -5,5 +5,5 @@ export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 export PYTHONWARNINGS=ignore::UserWarning
 
 python -u scripts/collect_data.py \
-  --config env_cfg/bench_same.yml \
+  --config env_cfg/bench_exp.yml \
   "$@"

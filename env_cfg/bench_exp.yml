@@ -1,0 +1,16 @@
+# Each task produces this many successful source trajectories and this many
+# episodes per listed condition. A baseline is always included for each source.
+episode_num: 3
+gen_task:
+  - place_object_scale
+# Each entry produces a separate version. camera_static moves the head camera,
+# appearance changes the task objects' materials, robot changes the arm materials,
+# and layout adds visible distractors without collision bodies.
+perturbations: [background, lighting, camera_static, appearance, robot, layout]
+seed: 0
+fps: 15
+embodiment: [aloha-agilex]
+camera:
+  head_camera_type: D435
+  wrist_camera_type: D435
+save_path: ./data

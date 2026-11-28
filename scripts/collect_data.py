@@ -1,20 +1,16 @@
-import sys
-
-sys.path.append("./")
-
-import sapien.core as sapien
-from sapien.render import clear_cache
-from collections import OrderedDict
-import pdb
-from envs import *
-import yaml
 import importlib
 import json
-import re
-import traceback
 import os
+import re
+import shutil
+import sys
 import time
 from argparse import ArgumentParser
+from pathlib import Path
+
+import yaml
+
+sys.path.append("./")
 
 from description.utils.generate_episode_instructions import generate_episode_descriptions
 
@@ -81,6 +77,8 @@ def get_embodiment_config(robot_file):
 
 
 def configure_embodiment(args):
+    from envs._GLOBAL_CONFIGS import CONFIGS_PATH
+
     embodiment_type = args.get("embodiment")
     embodiment_config_path = os.path.join(CONFIGS_PATH, "_embodiment_config.yml")
 
@@ -117,6 +115,7 @@ def configure_embodiment(args):
 
 
 def main(task_name=None, task_config=None):
+    from envs._GLOBAL_CONFIGS import CONFIGS_PATH
 
     task = class_decorator(task_name)
     config_path = os.path.join(CONFIGS_PATH, f"{task_config}.yml")
@@ -162,6 +161,8 @@ def main(task_name=None, task_config=None):
 
 
 def run(TASK_ENV, args):
+    from envs.utils.create_actor import UnStableError
+
     epid, suc_num, fail_num, seed_list = 0, 0, 0, []
 
     print(f"Task Name: \033[34m{args['task_name']}\033[0m")
@@ -220,7 +221,6 @@ def run(TASK_ENV, args):
                     TASK_ENV.viewer.close()
                 time.sleep(0.3)
             except Exception as e:
-                # stack_trace = traceback.format_exc()
                 print(" -------------")
                 print(f"simulate data episode {suc_num} fail! (seed = {epid})")
                 print("Error: ", e)
@@ -303,18 +303,38 @@ def run(TASK_ENV, args):
             assert TASK_ENV.check_success(), "Collect Error"
 
 
-if __name__ == "__main__":
-    from test_render import Sapien_TEST
-    Sapien_TEST()
+def cli():
+    parser = ArgumentParser(description="Collect a paired benchmark or a single RoboTwin task.")
+    parser.add_argument("--config", default="env_cfg/bench_same.yml", help="Default paired benchmark YAML")
+    parser.add_argument("target", nargs="?", default="bench_same", help="bench_same, a YAML path, or a task name")
+    parser.add_argument("config_or_gpu", nargs="?", help="Task config for a single task, or GPU for a benchmark")
+    parser.add_argument("gpu", nargs="?", help="GPU for a single task")
+    args = parser.parse_args()
+
+    paired = args.target == "bench_same" or args.target.endswith((".yml", ".yaml"))
+    if paired and args.gpu is not None:
+        parser.error("Use [bench_same | YAML] [GPU] for a paired benchmark")
+    if not paired and args.config_or_gpu is None:
+        parser.error("Use TASK TASK_CONFIG [GPU] for a single task")
+
+    # Select the device before importing the simulator or PyTorch.
+    gpu = args.config_or_gpu if paired else args.gpu
+    if gpu is not None:
+        os.environ["CUDA_VISIBLE_DEVICES"] = gpu
 
     import torch.multiprocessing as mp
     mp.set_start_method("spawn", force=True)
+    if paired:
+        from scripts.collect_bench_same import collect_benchmark
+        collect_benchmark(args.config if args.target == "bench_same" else args.target)
+    else:
+        from scripts.test_render import Sapien_TEST
+        Sapien_TEST()
+        main(task_name=args.target, task_config=args.config_or_gpu)
+        if args.gpu is not None:
+            for cache in Path(f"data/{args.config_or_gpu}/{args.target}").glob("*/.cache"):
+                shutil.rmtree(cache)
 
-    parser = ArgumentParser()
-    parser.add_argument("task_name", type=str)
-    parser.add_argument("task_config", type=str)
-    parser = parser.parse_args()
-    task_name = parser.task_name
-    task_config = parser.task_config
 
-    main(task_name=task_name, task_config=task_config)
+if __name__ == "__main__":
+    cli()

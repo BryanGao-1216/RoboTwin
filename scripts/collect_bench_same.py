@@ -237,13 +237,17 @@ def collect_task(cfg, name):
             next_seed = max(next_seed, seed + 1)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("config", nargs="?", default=CONFIG)
-    cfg = load_config(parser.parse_args().config)
+def collect_benchmark(config):
+    cfg = load_config(config)
     print(f"{cfg['episode_num']} source trajectories per task, conditions: {', '.join(cfg['conditions'])}", flush=True)
     for name in cfg["gen_task"]:
         collect_task(cfg, name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", nargs="?", default=CONFIG)
+    collect_benchmark(parser.parse_args().config)
 
 
 if __name__ == "__main__":

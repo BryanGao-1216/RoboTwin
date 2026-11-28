@@ -381,6 +381,7 @@ def main():
         nargs="*",
         help='Match expressions like "RoboDojo.*.arx_x5"',
     )
+    parser.add_argument("--config", type=Path, help="Default benchmark YAML when no dataset pattern is supplied")
     parser.add_argument("--bench-same-config", type=Path, help="Convert all source groups selected in this YAML")
 
     parser.add_argument(
@@ -427,6 +428,10 @@ def main():
     )
 
     args = parser.parse_args()
+    if args.patterns and args.patterns[0].endswith((".yml", ".yaml")):
+        args.bench_same_config = Path(args.patterns.pop(0))
+    elif not args.patterns and args.bench_same_config is None:
+        args.bench_same_config = args.config
 
     records = {}
     if args.bench_same_config:

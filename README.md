@@ -151,7 +151,7 @@ data/<task_config>/<task_name>/<embodiment>/data/episode_0000000.hdf5
 
 ## 3. Convert to LeRobot (Optional)
 
-Many XPolicyLab policies train on LeRobot datasets. After you have XPolicyLab-format HDF5 under `data/<task_config>/<task>/<embodiment>/data/` (from download or collection), convert with the shared scripts in `XPolicyLab/scripts/`. Those scripts already decode through `decode_image_bit` — do not replace that with `cv2.imdecode` / PIL if you fork them. Stored bits come in two byte formats; only `decode_image_bit` tells them apart.
+Many XPolicyLab policies train on LeRobot datasets. After you have XPolicyLab-format HDF5 under `data/<task_config>/<task>/<embodiment>/data/` (from download or collection), use the v3.0 converter in `scripts/` or the v2.1 converter in `XPolicyLab/scripts/`. Both scripts already decode through `decode_image_bit` — do not replace that with `cv2.imdecode` / PIL if you fork them. Stored bits come in two byte formats; only `decode_image_bit` tells them apart.
 
 Patterns are `<task_config>.<task>.<embodiment>` and may use `*` wildcards. They resolve against `data/` next to the RoboTwin root (for example `demo_clean.*.aloha_agilex`). Keep `--data_type` as the default `RoboDojo` — RoboTwin XPolicyLab trajectories share that HDF5 layout.
 
@@ -167,10 +167,13 @@ python XPolicyLab/scripts/transform_lerobot_v21_format.py \
   --max_episode 50
 
 # LeRobot v3.0 — same selection
-python XPolicyLab/scripts/transform_lerobot_v30_format.py \
+python scripts/transform_lerobot_v30_format.py \
   "demo_clean.*.aloha_agilex" \
   --repo_id robotwin_demo_clean_aloha_agilex_v30 \
   --max_episode 50
+
+# LeRobot v3.0 — paired benchmark defined in env_cfg/bench_same.yml
+bash get_lerobotv3.sh
 
 # Single task
 python XPolicyLab/scripts/transform_lerobot_v21_format.py \

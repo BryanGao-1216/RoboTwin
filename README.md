@@ -183,6 +183,8 @@ python XPolicyLab/scripts/transform_lerobot_v21_format.py \
 
 Useful flags: `--repo_id` (output dataset name), `--max_episode` (cap episodes per task/embodiment), `--resolution HxW` or `--image_height` / `--image_width` (default: auto-detect; RoboTwin is often `240x320`). Output lands at `${HF_LEROBOT_HOME}/<repo_id>`.
 
+For the paired benchmark, `--max_episode 3` exports up to the first three source trajectories per task, limited by the YAML's `episode_num`. Each exported group includes its baseline and every selected perturbation.
+
 ## 4. Modify Task Config
 ☝️ See [RoboTwin 2.0 Tasks Configurations Doc](https://robotwin-platform.github.io/doc/usage/configurations.html) for more details.
 

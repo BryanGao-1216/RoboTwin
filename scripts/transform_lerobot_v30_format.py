@@ -406,6 +406,7 @@ def main():
         "--max_episode",
         type=int,
         default=None,
+        help="Maximum episodes per task and embodiment, counting complete source groups for the paired benchmark.",
     )
     parser.add_argument(
         "--resolution",
@@ -436,9 +437,13 @@ def main():
     records = {}
     if args.bench_same_config:
         from scripts.bench_same import conversion_inputs, export_directory, load_config
-        if args.patterns or args.max_episode is not None:
-            parser.error("Use gen_task and episode_num in --bench-same-config to select complete paired groups")
+        if args.patterns:
+            parser.error("Use gen_task in the benchmark YAML to select tasks for paired conversion")
+        if args.max_episode is not None and args.max_episode < 1:
+            parser.error("--max_episode must be at least 1 for paired conversion")
         cfg = load_config(args.bench_same_config)
+        if args.max_episode is not None:
+            cfg["episode_num"] = min(cfg["episode_num"], args.max_episode)
         target_inputs, records = conversion_inputs(cfg)
         targets = [row[:3] for row in target_inputs]
     else:
@@ -498,6 +503,7 @@ def convert_targets(args, repo_id, root, target_inputs, metadata_by_target, targ
     failures = []
     total_success = 0
     total_files = 0
+    episode_limit = None if records else args.max_episode
     pairing = []
     baselines = {}
     try:
@@ -533,11 +539,11 @@ def convert_targets(args, repo_id, root, target_inputs, metadata_by_target, targ
 
                 total_files += 1
 
-                if args.max_episode is not None and task_success >= args.max_episode:
+                if episode_limit is not None and task_success >= episode_limit:
 
                     print(
                         "Reached "
-                        f"max_episode={args.max_episode} "
+                        f"max_episode={episode_limit} "
                         f"for {bench_name}/{task_name}/{env_cfg_type}"
                     )
 

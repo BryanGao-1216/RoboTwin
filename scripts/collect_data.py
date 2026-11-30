@@ -306,6 +306,11 @@ def run(TASK_ENV, args):
 def cli():
     parser = ArgumentParser(description="Collect a paired benchmark or a single RoboTwin task.")
     parser.add_argument("--config", default="env_cfg/bench_same.yml", help="Default paired benchmark YAML")
+    parser.add_argument("--tasks", nargs="+", default=None, help="Optional subset of tasks for paired benchmark")
+    parser.add_argument("--start-episode", type=int, default=0, help="Inclusive start episode index for paired benchmark")
+    parser.add_argument("--end-episode", type=int, default=None, help="Exclusive end episode index for paired benchmark")
+    parser.add_argument("--shard-index", type=int, default=0, help="0-based shard index for multi-GPU collection")
+    parser.add_argument("--num-shards", type=int, default=1, help="Total number of parallel shards")
     parser.add_argument("target", nargs="?", default="bench_same", help="bench_same, a YAML path, or a task name")
     parser.add_argument("config_or_gpu", nargs="?", help="Task config for a single task, or GPU for a benchmark")
     parser.add_argument("gpu", nargs="?", help="GPU for a single task")
@@ -326,7 +331,14 @@ def cli():
     mp.set_start_method("spawn", force=True)
     if paired:
         from scripts.collect_bench_same import collect_benchmark
-        collect_benchmark(args.config if args.target == "bench_same" else args.target)
+        collect_benchmark(
+            args.config if args.target == "bench_same" else args.target,
+            tasks=args.tasks,
+            start_episode=args.start_episode,
+            end_episode=args.end_episode,
+            shard_index=args.shard_index,
+            num_shards=args.num_shards,
+        )
     else:
         from scripts.test_render import Sapien_TEST
         Sapien_TEST()

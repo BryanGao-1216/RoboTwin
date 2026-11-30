@@ -1,0 +1,49 @@
+# Subset 2 (similar_object): similar trajectories with substituted objects at
+# locked initial spawn poses, gated by dual-arm end-effector DTW similarity.
+subset: similar_object
+episode_num: 3
+gen_task:
+  - place_object_scale
+  - place_a2b_left
+  - place_a2b_right
+  - shake_bottle
+  - shake_bottle_horizontally
+  - pick_dual_bottles
+perturbations: [object_swap_a]
+similarity_thresholds:
+  max_mean_dtw_m: 0.04
+  max_length_ratio_diff: 0.25
+  require_same_active_arms: true
+# Map task -> condition -> spawn index or modelname -> replacement spec.
+# Spawn poses are automatically locked to the baseline episode's spawn_manifest.
+object_swaps:
+  place_object_scale:
+    object_swap_a:
+      "0":
+        modelname: "048_stapler"
+        model_id: 0
+  shake_bottle:
+    object_swap_a:
+      "001_bottle":
+        modelname: "001_bottle"
+        model_id: 1
+  shake_bottle_horizontally:
+    object_swap_a:
+      "001_bottle":
+        modelname: "001_bottle"
+        model_id: 1
+  pick_dual_bottles:
+    object_swap_a:
+      "0":
+        modelname: "001_bottle"
+        model_id: 14
+      "1":
+        modelname: "001_bottle"
+        model_id: 15
+seed: 0
+fps: 15
+embodiment: [aloha-agilex]
+camera:
+  head_camera_type: D435
+  wrist_camera_type: D435
+save_path: ./data

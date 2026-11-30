@@ -87,6 +87,17 @@ def create_box(
     texture_id=None,
     boxtype="default",
 ) -> Actor:
+    hook = getattr(scene, "actor_override_hook", None)
+    if hook is not None:
+        resolved = hook.resolve_box(
+            pose=pose, half_size=half_size, color=color,
+            is_static=is_static, name=name, texture_id=texture_id, boxtype=boxtype,
+        )
+        if resolved is not None:
+            pose = resolved.get("pose", pose)
+            half_size = resolved.get("half_size", half_size)
+            color = resolved.get("color", color)
+            texture_id = resolved.get("texture_id", texture_id)
     entity = create_entity_box(
         scene=scene,
         pose=pose,
@@ -507,6 +518,17 @@ def create_actor(
         is_static=False,
         model_id=0,
 ) -> Actor:
+    hook = getattr(scene, "actor_override_hook", None)
+    if hook is not None:
+        resolved = hook.resolve_actor(
+            pose=pose, modelname=modelname, scale=scale,
+            convex=convex, is_static=is_static, model_id=model_id,
+        )
+        if resolved is not None:
+            pose = resolved.get("pose", pose)
+            modelname = resolved.get("modelname", modelname)
+            scale = resolved.get("scale", scale)
+            model_id = resolved.get("model_id", model_id)
     scene, pose = preprocess(scene, pose)
     modeldir = Path("assets/objects") / modelname
 

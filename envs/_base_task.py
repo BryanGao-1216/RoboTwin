@@ -62,6 +62,8 @@ class Base_Task(gym.Env):
 
         self.FRAME_IDX = 0
         self.after_simulation_step = None
+        self.on_primitive_event = None
+        self.actor_override_hook = kwags.get("actor_override_hook", None)
         self.task_name = kwags.get("task_name")
         self.save_dir = kwags.get("save_path", "data")
         self.ep_num = kwags.get("now_ep_num", 0)
@@ -999,54 +1001,73 @@ class Base_Task(gym.Env):
         left_actions += [None] * (max_len - len(left_actions))
         right_actions += [None] * (max_len - len(right_actions))
 
-        for left, right in zip(left_actions, right_actions):
+        hook = getattr(self, "on_primitive_event", None)
+        if hook is not None:
+            active_arms = []
+            if any(a is not None for a in left_actions):
+                active_arms.append("left")
+            if any(a is not None for a in right_actions):
+                active_arms.append("right")
+            action_types = [
+                f"{side}:{act.action}"
+                for left, right in zip(left_actions, right_actions)
+                for side, act in (("left", left), ("right", right))
+                if act is not None
+            ]
+            hook("start", {"arms": active_arms, "actions": action_types})
 
-            if (left is not None and left.arm_tag != "left") or (right is not None
-                                                                 and right.arm_tag != "right"):  # check
-                raise ValueError(f"Invalid arm tag: {left.arm_tag} or {right.arm_tag}. Must be 'left' or 'right'.")
+        try:
+            for left, right in zip(left_actions, right_actions):
 
-            if (left is not None and left.action == "move") and (right is not None
-                                                                 and right.action == "move"):  # together move
-                self.together_move_to_pose(  # TODO
-                    left_target_pose=left.target_pose,
-                    right_target_pose=right.target_pose,
-                    left_constraint_pose=left.args.get("constraint_pose"),
-                    right_constraint_pose=right.args.get("constraint_pose"),
-                )
-                if self.plan_success is False:
-                    return False
-                continue  # TODO
-            else:
-                control_seq = {
-                    "left_arm": None,
-                    "left_gripper": None,
-                    "right_arm": None,
-                    "right_gripper": None,
-                }
-                if left is not None:
-                    if left.action == "move":
-                        control_seq["left_arm"] = self.left_move_to_pose(
-                            pose=left.target_pose,
-                            constraint_pose=left.args.get("constraint_pose"),
-                        )
-                    else:  # left.action == 'gripper'
-                        control_seq["left_gripper"] = self.set_gripper(left_pos=left.target_gripper_pos, set_tag="left")
+                if (left is not None and left.arm_tag != "left") or (right is not None
+                                                                     and right.arm_tag != "right"):  # check
+                    raise ValueError(f"Invalid arm tag: {left.arm_tag} or {right.arm_tag}. Must be 'left' or 'right'.")
+
+                if (left is not None and left.action == "move") and (right is not None
+                                                                     and right.action == "move"):  # together move
+                    self.together_move_to_pose(  # TODO
+                        left_target_pose=left.target_pose,
+                        right_target_pose=right.target_pose,
+                        left_constraint_pose=left.args.get("constraint_pose"),
+                        right_constraint_pose=right.args.get("constraint_pose"),
+                    )
                     if self.plan_success is False:
                         return False
+                    continue  # TODO
+                else:
+                    control_seq = {
+                        "left_arm": None,
+                        "left_gripper": None,
+                        "right_arm": None,
+                        "right_gripper": None,
+                    }
+                    if left is not None:
+                        if left.action == "move":
+                            control_seq["left_arm"] = self.left_move_to_pose(
+                                pose=left.target_pose,
+                                constraint_pose=left.args.get("constraint_pose"),
+                            )
+                        else:  # left.action == 'gripper'
+                            control_seq["left_gripper"] = self.set_gripper(left_pos=left.target_gripper_pos, set_tag="left")
+                        if self.plan_success is False:
+                            return False
 
-                if right is not None:
-                    if right.action == "move":
-                        control_seq["right_arm"] = self.right_move_to_pose(
-                            pose=right.target_pose,
-                            constraint_pose=right.args.get("constraint_pose"),
-                        )
-                    else:  # right.action == 'gripper'
-                        control_seq["right_gripper"] = self.set_gripper(right_pos=right.target_gripper_pos,
-                                                                        set_tag="right")
-                    if self.plan_success is False:
-                        return False
+                    if right is not None:
+                        if right.action == "move":
+                            control_seq["right_arm"] = self.right_move_to_pose(
+                                pose=right.target_pose,
+                                constraint_pose=right.args.get("constraint_pose"),
+                            )
+                        else:  # right.action == 'gripper'
+                            control_seq["right_gripper"] = self.set_gripper(right_pos=right.target_gripper_pos,
+                                                                            set_tag="right")
+                        if self.plan_success is False:
+                            return False
 
-            self.take_dense_action(control_seq)
+                self.take_dense_action(control_seq)
+        finally:
+            if hook is not None:
+                hook("end", {"plan_success": bool(self.plan_success)})
 
         return True
 

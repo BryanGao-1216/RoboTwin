@@ -196,12 +196,12 @@ def create_empty_dataset(
         "observation.state.joints": {
             "dtype": "float32",
             "shape": (len(motors),),
-            "names": [motors],
+            "names": motors,
         },
         "action.joints": {
             "dtype": "float32",
             "shape": (len(motors),),
-            "names": [motors],
+            "names": motors,
         },
     }
 
@@ -470,7 +470,8 @@ def main():
 
     repo_id = (
         args.repo_id
-        or ("robotwin_bench_same_v30" if records else
+        or (f"robotwin_{'bench_same' if cfg['subset'] == 'exact_replay' else 'bench_similar'}_v30"
+            if records else
             f"unified_{'_'.join(pattern.replace('*', 'all').replace('.', '_') for pattern in args.patterns)}".lower())
     )
 
@@ -595,8 +596,8 @@ def convert_targets(args, repo_id, root, target_inputs, metadata_by_target, targ
     if records:
         if len(pairing) != len(records) or len(pairing) != dataset.meta.total_episodes:
             raise ValueError("Incomplete paired export")
-        from scripts.bench_same import verify_material_inputs, write_episode_pairing
-        verify_material_inputs(records)
+        from scripts.bench_same import verify_inputs, write_episode_pairing
+        verify_inputs(records)
         write_episode_pairing(root, pairing)
     print(f"Unified target dims per arm: {target_dims}")
 

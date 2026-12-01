@@ -330,6 +330,9 @@ def collect_group(task, args, cfg, index, seed, folder, missing):
             task.on_primitive_event = trace.on_primitive_event
             try:
                 info = task.play_once()
+            except Exception as exc:
+                print(f"  play_once failed (seed {seed}): {exc}", flush=True)
+                return False
             finally:
                 task.after_simulation_step = None
                 task.on_primitive_event = None
@@ -385,6 +388,9 @@ def _run_and_render_similar_episode(task, args, cfg, folder, index, seed, condit
     task.on_primitive_event = trace.on_primitive_event
     try:
         info = task.play_once()
+    except Exception as exc:
+        print(f"  play_once failed ({condition}, seed {seed}): {exc}", flush=True)
+        return False, None
     finally:
         task.after_simulation_step = None
         task.on_primitive_event = None

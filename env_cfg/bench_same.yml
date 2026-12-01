@@ -1,9 +1,5 @@
-# Subset 1 (exact_replay): identical physical trajectory with single-factor
-# and compositional visual/surface perturbations.
-# Each task produces this many successful source trajectories and this many
-# episodes per listed condition. A baseline is always included for each source.
 subset: exact_replay
-episode_num: 3
+episode_num: 20
 gen_task:
   - click_bell
   - place_object_scale
@@ -15,20 +11,21 @@ gen_task:
   - pick_dual_bottles
   - handover_block
   - stack_blocks_two
-# Built-in conditions:
-#   atomic: background, lighting, camera_static, appearance, robot, layout
-#   composite: combined (all except camera_static), combined_cam (all 6)
-# Optional YAML fields:
-#   variants_per_condition: 2          # generates <cond>_v0, <cond>_v1, ...
-#   perturbation_groups:               # define custom composite combinations
-#     surface_combo: [background, appearance, robot]
-#   visual_options:
-#     texture_split: seen              # seen | unseen | all
-#     appearance_mode: auto            # auto | tint | texture
-#     preserve_color_semantics: true   # keep red/green cues on block tasks
-#     lighting_move_lights: true
-#     layout_max_props: 3
-perturbations: [background, lighting, camera_static, appearance, robot, layout, combined]
+perturbations:
+  - background
+  - lighting
+  - appearance
+  - robot
+  - layout
+  - camera_static
+  - combined
+  - combined_cam
+visual_options:
+  texture_split: unseen          # 若 LAM 未见过 RoboTwin，可改为 all
+  appearance_mode: auto
+  preserve_color_semantics: true
+  lighting_move_lights: true
+  layout_max_props: 3
 seed: 0
 fps: 15
 embodiment: [aloha-agilex]

@@ -1,0 +1,1103 @@
+nohup: 忽略输入
+[exact_replay] 20 source trajectories per task (shard 2/2), conditions: baseline, background, lighting, appearance, robot, layout, camera_static, combined, combined_cam
+[exact_replay] 20 source trajectories per task (shard 1/2), conditions: baseline, background, lighting, appearance, robot, layout, camera_static, combined, combined_cam
+click_bell episode 1 (seed 100)
+click_bell episode 0 (seed 0)
+Warp DeprecationWarning: The symbol `warp.torch.device_from_torch` will soon be removed from the public API. Use `warp.device_from_torch` instead.
+Warp DeprecationWarning: The symbol `warp.torch.device_from_torch` will soon be removed from the public API. Use `warp.device_from_torch` instead.
+  baseline (61 frames)
+  baseline (65 frames)
+  background (61 frames)
+  background (65 frames)
+    background RGB delta (0-255): cam_head=119, cam_left_wrist=173, cam_right_wrist=172
+  lighting (61 frames)
+    background RGB delta (0-255): cam_head=155, cam_left_wrist=155, cam_right_wrist=154
+  lighting (65 frames)
+  appearance (61 frames)
+  appearance (65 frames)
+    appearance RGB delta (0-255): cam_head=108, cam_left_wrist=109
+  robot (61 frames)
+    appearance RGB delta (0-255): cam_head=114, cam_left_wrist=114
+  robot (65 frames)
+    robot RGB delta (0-255): cam_head=78, cam_left_wrist=96, cam_right_wrist=97
+  layout (61 frames)
+    robot RGB delta (0-255): cam_head=72, cam_left_wrist=90, cam_right_wrist=86
+  layout (65 frames)
+  camera_static (61 frames)
+  combined (61 frames)
+  camera_static (65 frames)
+  combined (65 frames)
+    combined RGB delta (0-255): cam_head=170, cam_left_wrist=178, cam_right_wrist=145
+  combined_cam (61 frames)
+    combined RGB delta (0-255): cam_head=189, cam_left_wrist=188, cam_right_wrist=178
+  combined_cam (65 frames)
+    combined_cam RGB delta (0-255): cam_head=179, cam_left_wrist=174, cam_right_wrist=167
+click_bell episode 3 (seed 300)
+  baseline (64 frames)
+    combined_cam RGB delta (0-255): cam_head=150, cam_left_wrist=153, cam_right_wrist=146
+click_bell episode 2 (seed 200)
+  baseline (63 frames)
+  background (64 frames)
+    background RGB delta (0-255): cam_head=172, cam_left_wrist=149, cam_right_wrist=174
+  lighting (64 frames)
+  background (63 frames)
+  appearance (64 frames)
+    background RGB delta (0-255): cam_head=164, cam_left_wrist=143, cam_right_wrist=162
+  lighting (63 frames)
+    appearance RGB delta (0-255): cam_head=77, cam_right_wrist=77
+  robot (64 frames)
+  appearance (63 frames)
+    robot RGB delta (0-255): cam_head=94, cam_left_wrist=99, cam_right_wrist=103
+  layout (64 frames)
+    appearance RGB delta (0-255): cam_head=112, cam_right_wrist=110
+  robot (63 frames)
+    robot RGB delta (0-255): cam_head=87, cam_left_wrist=100, cam_right_wrist=106
+  layout (63 frames)
+  camera_static (64 frames)
+  combined (64 frames)
+  camera_static (63 frames)
+  combined (63 frames)
+    combined RGB delta (0-255): cam_head=155, cam_left_wrist=156, cam_right_wrist=157
+  combined_cam (64 frames)
+    combined_cam RGB delta (0-255): cam_head=172, cam_left_wrist=188, cam_right_wrist=187
+click_bell episode 5 (seed 500)
+    combined RGB delta (0-255): cam_head=145, cam_left_wrist=157, cam_right_wrist=157
+  combined_cam (63 frames)
+  baseline (65 frames)
+    combined_cam RGB delta (0-255): cam_head=164, cam_left_wrist=165, cam_right_wrist=162
+click_bell episode 4 (seed 400)
+  baseline (60 frames)
+  background (65 frames)
+    background RGB delta (0-255): cam_head=138, cam_left_wrist=141, cam_right_wrist=139
+  lighting (65 frames)
+  background (60 frames)
+  appearance (65 frames)
+    background RGB delta (0-255): cam_head=200, cam_left_wrist=194, cam_right_wrist=155
+  lighting (60 frames)
+    appearance RGB delta (0-255): cam_head=121, cam_left_wrist=124
+  robot (65 frames)
+  appearance (60 frames)
+    robot RGB delta (0-255): cam_head=90, cam_left_wrist=109, cam_right_wrist=104
+  layout (65 frames)
+    appearance RGB delta (0-255): cam_head=110, cam_left_wrist=111
+  robot (60 frames)
+    robot RGB delta (0-255): cam_head=82, cam_left_wrist=97, cam_right_wrist=94
+  layout (60 frames)
+  camera_static (65 frames)
+  combined (65 frames)
+  camera_static (60 frames)
+  combined (60 frames)
+    combined RGB delta (0-255): cam_head=206, cam_left_wrist=203, cam_right_wrist=157
+  combined_cam (65 frames)
+    combined RGB delta (0-255): cam_head=192, cam_left_wrist=186, cam_right_wrist=163
+  combined_cam (60 frames)
+    combined_cam RGB delta (0-255): cam_head=208, cam_left_wrist=207, cam_right_wrist=173
+click_bell episode 7 (seed 700)
+  baseline (62 frames)
+    combined_cam RGB delta (0-255): cam_head=173, cam_left_wrist=178, cam_right_wrist=176
+click_bell episode 6 (seed 600)
+  baseline (59 frames)
+  background (62 frames)
+  background (59 frames)
+    background RGB delta (0-255): cam_head=173, cam_left_wrist=142, cam_right_wrist=176
+  lighting (62 frames)
+    background RGB delta (0-255): cam_head=145, cam_left_wrist=166, cam_right_wrist=166
+  lighting (59 frames)
+  appearance (62 frames)
+  appearance (59 frames)
+    appearance RGB delta (0-255): cam_head=103, cam_right_wrist=104
+  robot (62 frames)
+    appearance RGB delta (0-255): cam_head=107, cam_right_wrist=105
+  robot (59 frames)
+    robot RGB delta (0-255): cam_head=87, cam_left_wrist=97, cam_right_wrist=100
+  layout (62 frames)
+    robot RGB delta (0-255): cam_head=88, cam_left_wrist=101, cam_right_wrist=102
+  layout (59 frames)
+  camera_static (62 frames)
+  combined (62 frames)
+  camera_static (59 frames)
+  combined (59 frames)
+    combined RGB delta (0-255): cam_head=176, cam_left_wrist=155, cam_right_wrist=180
+  combined_cam (62 frames)
+    combined RGB delta (0-255): cam_head=151, cam_left_wrist=147, cam_right_wrist=156
+  combined_cam (59 frames)
+    combined_cam RGB delta (0-255): cam_head=215, cam_left_wrist=182, cam_right_wrist=211
+click_bell episode 9 (seed 900)
+  baseline (62 frames)
+    combined_cam RGB delta (0-255): cam_head=171, cam_left_wrist=147, cam_right_wrist=169
+click_bell episode 8 (seed 800)
+  baseline (63 frames)
+  background (62 frames)
+  background (63 frames)
+    background RGB delta (0-255): cam_head=150, cam_left_wrist=190, cam_right_wrist=191
+  lighting (62 frames)
+  appearance (62 frames)
+    background RGB delta (0-255): cam_head=171, cam_left_wrist=144, cam_right_wrist=173
+  lighting (63 frames)
+    appearance RGB delta (0-255): cam_head=88, cam_left_wrist=91
+  robot (62 frames)
+  appearance (63 frames)
+    robot RGB delta (0-255): cam_head=81, cam_left_wrist=100, cam_right_wrist=97
+  layout (62 frames)
+    appearance RGB delta (0-255): cam_head=121, cam_right_wrist=121
+  robot (63 frames)
+    robot RGB delta (0-255): cam_head=95, cam_left_wrist=107, cam_right_wrist=108
+  layout (63 frames)
+  camera_static (62 frames)
+  combined (62 frames)
+  camera_static (63 frames)
+    combined RGB delta (0-255): cam_head=181, cam_left_wrist=182, cam_right_wrist=183
+  combined_cam (62 frames)
+  combined (63 frames)
+    combined_cam RGB delta (0-255): cam_head=202, cam_left_wrist=197, cam_right_wrist=198
+click_bell episode 11 (seed 1100)
+  baseline (62 frames)
+    combined RGB delta (0-255): cam_head=152, cam_left_wrist=158, cam_right_wrist=156
+  combined_cam (63 frames)
+  background (62 frames)
+    combined_cam RGB delta (0-255): cam_head=158, cam_left_wrist=159, cam_right_wrist=156
+click_bell episode 10 (seed 1000)
+  baseline (63 frames)
+    background RGB delta (0-255): cam_head=168, cam_left_wrist=153, cam_right_wrist=168
+  lighting (62 frames)
+  background (63 frames)
+  appearance (62 frames)
+    background RGB delta (0-255): cam_head=210.5, cam_left_wrist=216, cam_right_wrist=164
+  lighting (63 frames)
+    appearance RGB delta (0-255): cam_head=108, cam_right_wrist=109
+  robot (62 frames)
+  appearance (63 frames)
+    robot RGB delta (0-255): cam_head=81, cam_left_wrist=95, cam_right_wrist=95
+  layout (62 frames)
+    appearance RGB delta (0-255): cam_head=110, cam_left_wrist=106
+  robot (63 frames)
+  camera_static (62 frames)
+  combined (62 frames)
+    robot RGB delta (0-255): cam_head=93, cam_left_wrist=107, cam_right_wrist=105
+  layout (63 frames)
+    combined RGB delta (0-255): cam_head=165, cam_left_wrist=157, cam_right_wrist=164
+  combined_cam (62 frames)
+  camera_static (63 frames)
+  combined (63 frames)
+    combined_cam RGB delta (0-255): cam_head=199, cam_left_wrist=192, cam_right_wrist=196
+click_bell episode 13 (seed 1300)
+  baseline (66 frames)
+    combined RGB delta (0-255): cam_head=189, cam_left_wrist=187, cam_right_wrist=185
+  combined_cam (63 frames)
+  background (66 frames)
+    combined_cam RGB delta (0-255): cam_head=194, cam_left_wrist=191, cam_right_wrist=161
+click_bell episode 12 (seed 1200)
+  baseline (60 frames)
+    background RGB delta (0-255): cam_head=167, cam_left_wrist=167, cam_right_wrist=157
+  lighting (66 frames)
+  background (60 frames)
+  appearance (66 frames)
+    appearance RGB delta (0-255): cam_head=116, cam_left_wrist=114
+  robot (66 frames)
+    background RGB delta (0-255): cam_head=156, cam_left_wrist=153, cam_right_wrist=143
+  lighting (60 frames)
+    robot RGB delta (0-255): cam_head=80, cam_left_wrist=92, cam_right_wrist=92
+  layout (66 frames)
+  appearance (60 frames)
+    appearance RGB delta (0-255): cam_head=118, cam_left_wrist=120
+  robot (60 frames)
+  camera_static (66 frames)
+  combined (66 frames)
+    robot RGB delta (0-255): cam_head=82, cam_left_wrist=102, cam_right_wrist=101
+  layout (60 frames)
+    combined RGB delta (0-255): cam_head=213, cam_left_wrist=213, cam_right_wrist=166
+  combined_cam (66 frames)
+  camera_static (60 frames)
+  combined (60 frames)
+    combined_cam RGB delta (0-255): cam_head=152, cam_left_wrist=157, cam_right_wrist=153
+click_bell episode 15 (seed 1500)
+  baseline (65 frames)
+    combined RGB delta (0-255): cam_head=193, cam_left_wrist=197, cam_right_wrist=196
+  combined_cam (60 frames)
+  background (65 frames)
+    combined_cam RGB delta (0-255): cam_head=169, cam_left_wrist=163, cam_right_wrist=162
+click_bell episode 14 (seed 1400)
+  baseline (62 frames)
+    background RGB delta (0-255): cam_head=178, cam_left_wrist=186, cam_right_wrist=182
+  lighting (65 frames)
+  background (62 frames)
+  appearance (65 frames)
+    background RGB delta (0-255): cam_head=139, cam_left_wrist=148, cam_right_wrist=149
+  lighting (62 frames)
+    appearance RGB delta (0-255): cam_head=110, cam_right_wrist=108
+  robot (65 frames)
+  appearance (62 frames)
+    robot RGB delta (0-255): cam_head=92, cam_left_wrist=98, cam_right_wrist=100
+  layout (65 frames)
+    appearance RGB delta (0-255): cam_head=110, cam_left_wrist=113
+  robot (62 frames)
+  camera_static (65 frames)
+  combined (65 frames)
+    robot RGB delta (0-255): cam_head=71, cam_left_wrist=86, cam_right_wrist=85
+  layout (62 frames)
+    combined RGB delta (0-255): cam_head=176, cam_left_wrist=153, cam_right_wrist=177
+  combined_cam (65 frames)
+  camera_static (62 frames)
+  combined (62 frames)
+    combined_cam RGB delta (0-255): cam_head=157, cam_left_wrist=164, cam_right_wrist=163
+click_bell episode 17 (seed 1700)
+  baseline (61 frames)
+    combined RGB delta (0-255): cam_head=178, cam_left_wrist=179, cam_right_wrist=176
+  combined_cam (62 frames)
+  background (61 frames)
+    combined_cam RGB delta (0-255): cam_head=187, cam_left_wrist=181, cam_right_wrist=179
+click_bell episode 16 (seed 1600)
+  baseline (60 frames)
+    background RGB delta (0-255): cam_head=111, cam_left_wrist=141, cam_right_wrist=139
+  lighting (61 frames)
+  background (60 frames)
+  appearance (61 frames)
+    appearance RGB delta (0-255): cam_head=116, cam_right_wrist=114
+  robot (61 frames)
+    background RGB delta (0-255): cam_head=161, cam_left_wrist=150, cam_right_wrist=158
+  lighting (60 frames)
+    robot RGB delta (0-255): cam_head=81, cam_left_wrist=91, cam_right_wrist=92
+  layout (61 frames)
+  appearance (60 frames)
+  camera_static (61 frames)
+    appearance RGB delta (0-255): cam_head=107, cam_right_wrist=110
+  robot (60 frames)
+  combined (61 frames)
+    robot RGB delta (0-255): cam_head=83, cam_left_wrist=95, cam_right_wrist=98
+  layout (60 frames)
+    combined RGB delta (0-255): cam_head=163, cam_left_wrist=147, cam_right_wrist=165
+  combined_cam (61 frames)
+  camera_static (60 frames)
+  combined (60 frames)
+    combined_cam RGB delta (0-255): cam_head=169, cam_left_wrist=170, cam_right_wrist=171
+click_bell episode 19 (seed 1900)
+  baseline (63 frames)
+    combined RGB delta (0-255): cam_head=223, cam_left_wrist=163, cam_right_wrist=216
+  combined_cam (60 frames)
+  background (63 frames)
+    combined_cam RGB delta (0-255): cam_head=171, cam_left_wrist=176, cam_right_wrist=172
+click_bell episode 18 (seed 1800)
+  baseline (62 frames)
+    background RGB delta (0-255): cam_head=166, cam_left_wrist=173, cam_right_wrist=171
+  lighting (63 frames)
+  appearance (63 frames)
+  background (62 frames)
+    appearance RGB delta (0-255): cam_head=118, cam_left_wrist=117
+  robot (63 frames)
+    background RGB delta (0-255): cam_head=120, cam_left_wrist=119, cam_right_wrist=122
+  lighting (62 frames)
+    robot RGB delta (0-255): cam_head=71, cam_left_wrist=87, cam_right_wrist=84
+  layout (63 frames)
+  appearance (62 frames)
+  camera_static (63 frames)
+  combined (63 frames)
+    appearance RGB delta (0-255): cam_head=88, cam_left_wrist=89
+  robot (62 frames)
+    combined RGB delta (0-255): cam_head=171, cam_left_wrist=181, cam_right_wrist=183
+  combined_cam (63 frames)
+    robot RGB delta (0-255): cam_head=78, cam_left_wrist=93, cam_right_wrist=94
+  layout (62 frames)
+    combined_cam RGB delta (0-255): cam_head=239, cam_left_wrist=240, cam_right_wrist=206
+place_object_scale episode 1 (seed 100)
+  camera_static (62 frames)
+  combined (62 frames)
+    combined RGB delta (0-255): cam_head=169, cam_left_wrist=172, cam_right_wrist=171
+  combined_cam (62 frames)
+  baseline (114 frames)
+    combined_cam RGB delta (0-255): cam_head=164, cam_left_wrist=165, cam_right_wrist=159
+place_object_scale episode 0 (seed 0)
+  background (114 frames)
+Skipping unsuccessful seed 0
+place_object_scale episode 0 (seed 1)
+  baseline (115 frames)
+    background RGB delta (0-255): cam_head=187, cam_left_wrist=178, cam_right_wrist=144
+  lighting (114 frames)
+  appearance (114 frames)
+  background (115 frames)
+    appearance RGB delta (0-255): cam_head=103, cam_left_wrist=116
+  robot (114 frames)
+    background RGB delta (0-255): cam_head=166, cam_left_wrist=159, cam_right_wrist=160
+  lighting (115 frames)
+    robot RGB delta (0-255): cam_head=99, cam_left_wrist=113, cam_right_wrist=115
+  layout (114 frames)
+  appearance (115 frames)
+  camera_static (114 frames)
+    appearance RGB delta (0-255): cam_head=80, cam_right_wrist=88
+  robot (115 frames)
+  combined (114 frames)
+    robot RGB delta (0-255): cam_head=79, cam_left_wrist=94, cam_right_wrist=94
+  layout (115 frames)
+    combined RGB delta (0-255): cam_head=166, cam_left_wrist=164, cam_right_wrist=143
+  combined_cam (114 frames)
+  camera_static (115 frames)
+    combined_cam RGB delta (0-255): cam_head=147, cam_left_wrist=148, cam_right_wrist=149
+place_object_scale episode 3 (seed 300)
+  combined (115 frames)
+  baseline (117 frames)
+    combined RGB delta (0-255): cam_head=197, cam_left_wrist=183, cam_right_wrist=180
+  combined_cam (115 frames)
+  background (117 frames)
+    combined_cam RGB delta (0-255): cam_head=191.5, cam_left_wrist=173, cam_right_wrist=171
+place_object_scale episode 2 (seed 200)
+  baseline (123 frames)
+    background RGB delta (0-255): cam_head=170, cam_left_wrist=171, cam_right_wrist=169
+  lighting (117 frames)
+  appearance (117 frames)
+  background (123 frames)
+    appearance RGB delta (0-255): cam_head=127, cam_right_wrist=120
+  robot (117 frames)
+    background RGB delta (0-255): cam_head=214, cam_left_wrist=139, cam_right_wrist=214
+  lighting (123 frames)
+    robot RGB delta (0-255): cam_head=79, cam_left_wrist=90, cam_right_wrist=93
+  layout (117 frames)
+  appearance (123 frames)
+  camera_static (117 frames)
+  combined (117 frames)
+    appearance RGB delta (0-255): cam_head=122, cam_right_wrist=120
+  robot (123 frames)
+    robot RGB delta (0-255): cam_head=75, cam_left_wrist=82, cam_right_wrist=84
+  layout (123 frames)
+    combined RGB delta (0-255): cam_head=186, cam_left_wrist=166, cam_right_wrist=162
+  combined_cam (117 frames)
+  camera_static (123 frames)
+    combined_cam RGB delta (0-255): cam_head=176, cam_left_wrist=172, cam_right_wrist=176
+place_object_scale episode 5 (seed 500)
+Skipping unsuccessful seed 500
+place_object_scale episode 5 (seed 501)
+  combined (123 frames)
+  baseline (119 frames)
+    combined RGB delta (0-255): cam_head=181, cam_left_wrist=182, cam_right_wrist=176
+  combined_cam (123 frames)
+  background (119 frames)
+    combined_cam RGB delta (0-255): cam_head=164, cam_left_wrist=171, cam_right_wrist=173
+place_object_scale episode 4 (seed 400)
+  baseline (122 frames)
+    background RGB delta (0-255): cam_head=164, cam_left_wrist=170, cam_right_wrist=170
+  lighting (119 frames)
+  appearance (119 frames)
+  background (122 frames)
+    appearance RGB delta (0-255): cam_head=19, cam_right_wrist=21
+  robot (119 frames)
+    background RGB delta (0-255): cam_head=177, cam_left_wrist=179, cam_right_wrist=174
+  lighting (122 frames)
+    robot RGB delta (0-255): cam_head=89, cam_left_wrist=100, cam_right_wrist=102
+  layout (119 frames)
+  appearance (122 frames)
+  camera_static (119 frames)
+    appearance RGB delta (0-255): cam_head=127, cam_left_wrist=98
+  robot (122 frames)
+  combined (119 frames)
+    robot RGB delta (0-255): cam_head=80, cam_left_wrist=96, cam_right_wrist=96
+  layout (122 frames)
+    combined RGB delta (0-255): cam_head=224, cam_left_wrist=184, cam_right_wrist=224
+  combined_cam (119 frames)
+  camera_static (122 frames)
+    combined_cam RGB delta (0-255): cam_head=198, cam_left_wrist=179, cam_right_wrist=185
+place_object_scale episode 7 (seed 700)
+  baseline (115 frames)
+  combined (122 frames)
+    combined RGB delta (0-255): cam_head=182, cam_left_wrist=177, cam_right_wrist=177
+  combined_cam (122 frames)
+  background (115 frames)
+    combined_cam RGB delta (0-255): cam_head=172, cam_left_wrist=168, cam_right_wrist=167
+place_object_scale episode 6 (seed 600)
+    background RGB delta (0-255): cam_head=168, cam_left_wrist=150, cam_right_wrist=158
+  lighting (115 frames)
+  baseline (114 frames)
+  appearance (115 frames)
+  background (114 frames)
+    appearance RGB delta (0-255): cam_head=44, cam_right_wrist=64
+  robot (115 frames)
+    background RGB delta (0-255): cam_head=178, cam_left_wrist=179, cam_right_wrist=179
+  lighting (114 frames)
+    robot RGB delta (0-255): cam_head=94, cam_left_wrist=107, cam_right_wrist=109
+  layout (115 frames)
+  appearance (114 frames)
+  camera_static (115 frames)
+  combined (115 frames)
+    appearance RGB delta (0-255): cam_head=18, cam_right_wrist=18
+  robot (114 frames)
+    robot RGB delta (0-255): cam_head=92, cam_left_wrist=108, cam_right_wrist=109
+  layout (114 frames)
+    combined RGB delta (0-255): cam_head=152, cam_left_wrist=153, cam_right_wrist=153
+  combined_cam (115 frames)
+  camera_static (114 frames)
+    combined_cam RGB delta (0-255): cam_head=159, cam_left_wrist=176, cam_right_wrist=176
+place_object_scale episode 9 (seed 900)
+  combined (114 frames)
+  baseline (115 frames)
+    combined RGB delta (0-255): cam_head=211, cam_left_wrist=161, cam_right_wrist=195
+  combined_cam (114 frames)
+  background (115 frames)
+    combined_cam RGB delta (0-255): cam_head=182, cam_left_wrist=172, cam_right_wrist=170
+place_object_scale episode 8 (seed 800)
+  baseline (118 frames)
+    background RGB delta (0-255): cam_head=161, cam_left_wrist=154, cam_right_wrist=161
+  lighting (115 frames)
+  appearance (115 frames)
+  background (118 frames)
+    appearance RGB delta (0-255): cam_head=117, cam_left_wrist=97
+  robot (115 frames)
+    background RGB delta (0-255): cam_head=178, cam_left_wrist=139, cam_right_wrist=167
+  lighting (118 frames)
+    robot RGB delta (0-255): cam_head=84.5, cam_left_wrist=92, cam_right_wrist=95
+  layout (115 frames)
+  appearance (118 frames)
+  camera_static (115 frames)
+  combined (115 frames)
+    appearance RGB delta (0-255): cam_head=23, cam_right_wrist=25
+  robot (118 frames)
+    robot RGB delta (0-255): cam_head=76, cam_left_wrist=90, cam_right_wrist=91
+  layout (118 frames)
+    combined RGB delta (0-255): cam_head=142, cam_left_wrist=158, cam_right_wrist=146
+  combined_cam (115 frames)
+  camera_static (118 frames)
+    combined_cam RGB delta (0-255): cam_head=141, cam_left_wrist=163, cam_right_wrist=166
+place_object_scale episode 11 (seed 1100)
+  baseline (119 frames)
+  combined (118 frames)
+    combined RGB delta (0-255): cam_head=145, cam_left_wrist=148, cam_right_wrist=146
+  combined_cam (118 frames)
+  background (119 frames)
+    combined_cam RGB delta (0-255): cam_head=158, cam_left_wrist=154, cam_right_wrist=156
+place_object_scale episode 10 (seed 1000)
+    background RGB delta (0-255): cam_head=156, cam_left_wrist=159, cam_right_wrist=159
+  lighting (119 frames)
+  baseline (124 frames)
+  appearance (119 frames)
+  background (124 frames)
+    appearance RGB delta (0-255): cam_head=32, cam_right_wrist=22
+  robot (119 frames)
+    background RGB delta (0-255): cam_head=143, cam_left_wrist=140, cam_right_wrist=136
+  lighting (124 frames)
+    robot RGB delta (0-255): cam_head=84, cam_left_wrist=97, cam_right_wrist=98
+  layout (119 frames)
+  appearance (124 frames)
+  camera_static (119 frames)
+  combined (119 frames)
+    appearance RGB delta (0-255): cam_head=120, cam_left_wrist=111
+  robot (124 frames)
+    robot RGB delta (0-255): cam_head=82, cam_left_wrist=95, cam_right_wrist=96
+  layout (124 frames)
+    combined RGB delta (0-255): cam_head=193, cam_left_wrist=179, cam_right_wrist=177
+  combined_cam (119 frames)
+  camera_static (124 frames)
+    combined_cam RGB delta (0-255): cam_head=185, cam_left_wrist=175, cam_right_wrist=174
+place_object_scale episode 13 (seed 1300)
+  baseline (115 frames)
+  combined (124 frames)
+    combined RGB delta (0-255): cam_head=180, cam_left_wrist=185, cam_right_wrist=182
+  combined_cam (124 frames)
+  background (115 frames)
+    background RGB delta (0-255): cam_head=139, cam_left_wrist=131, cam_right_wrist=134
+  lighting (115 frames)
+    combined_cam RGB delta (0-255): cam_head=175, cam_left_wrist=182, cam_right_wrist=185
+place_object_scale episode 12 (seed 1200)
+  baseline (117 frames)
+  appearance (115 frames)
+  background (117 frames)
+    appearance RGB delta (0-255): cam_head=113, cam_right_wrist=27
+  robot (115 frames)
+    background RGB delta (0-255): cam_head=137, cam_left_wrist=154, cam_right_wrist=151
+  lighting (117 frames)
+    robot RGB delta (0-255): cam_head=75, cam_left_wrist=91, cam_right_wrist=92
+  layout (115 frames)
+  appearance (117 frames)
+  camera_static (115 frames)
+  combined (115 frames)
+    appearance RGB delta (0-255): cam_head=119, cam_left_wrist=67
+  robot (117 frames)
+    combined RGB delta (0-255): cam_head=154, cam_left_wrist=156, cam_right_wrist=157
+  combined_cam (115 frames)
+    robot RGB delta (0-255): cam_head=79, cam_left_wrist=95, cam_right_wrist=96
+  layout (117 frames)
+    combined_cam RGB delta (0-255): cam_head=201, cam_left_wrist=200, cam_right_wrist=195
+place_object_scale episode 15 (seed 1500)
+Skipping unsuccessful seed 1500
+place_object_scale episode 15 (seed 1501)
+  camera_static (117 frames)
+Skipping unsuccessful seed 1501
+place_object_scale episode 15 (seed 1502)
+  baseline (115 frames)
+  combined (117 frames)
+    combined RGB delta (0-255): cam_head=168, cam_left_wrist=161, cam_right_wrist=142
+  combined_cam (117 frames)
+  background (115 frames)
+    background RGB delta (0-255): cam_head=160, cam_left_wrist=173, cam_right_wrist=170
+  lighting (115 frames)
+    combined_cam RGB delta (0-255): cam_head=159, cam_left_wrist=164, cam_right_wrist=166
+place_object_scale episode 14 (seed 1400)
+  baseline (113 frames)
+  appearance (115 frames)
+  background (113 frames)
+    appearance RGB delta (0-255): cam_head=97, cam_left_wrist=91
+  robot (115 frames)
+    background RGB delta (0-255): cam_head=138, cam_left_wrist=141, cam_right_wrist=134
+  lighting (113 frames)
+    robot RGB delta (0-255): cam_head=72, cam_left_wrist=88, cam_right_wrist=90
+  layout (115 frames)
+  appearance (113 frames)
+  camera_static (115 frames)
+  combined (115 frames)
+    appearance RGB delta (0-255): cam_head=38, cam_left_wrist=135
+  robot (113 frames)
+    combined RGB delta (0-255): cam_head=176, cam_left_wrist=177, cam_right_wrist=178
+  combined_cam (115 frames)
+    robot RGB delta (0-255): cam_head=83, cam_left_wrist=94, cam_right_wrist=97
+  layout (113 frames)
+    combined_cam RGB delta (0-255): cam_head=180, cam_left_wrist=174, cam_right_wrist=175
+place_object_scale episode 17 (seed 1700)
+  baseline (127 frames)
+  camera_static (113 frames)
+  combined (113 frames)
+  background (127 frames)
+    combined RGB delta (0-255): cam_head=172, cam_left_wrist=178, cam_right_wrist=180
+  combined_cam (113 frames)
+    background RGB delta (0-255): cam_head=169, cam_left_wrist=169, cam_right_wrist=169
+  lighting (127 frames)
+    combined_cam RGB delta (0-255): cam_head=156, cam_left_wrist=151, cam_right_wrist=141
+place_object_scale episode 16 (seed 1600)
+  baseline (114 frames)
+  appearance (127 frames)
+  background (114 frames)
+    appearance RGB delta (0-255): cam_head=94, cam_right_wrist=95
+  robot (127 frames)
+    background RGB delta (0-255): cam_head=181, cam_left_wrist=172, cam_right_wrist=178
+  lighting (114 frames)
+    robot RGB delta (0-255): cam_head=78, cam_left_wrist=89, cam_right_wrist=90
+  layout (127 frames)
+  appearance (114 frames)
+  camera_static (127 frames)
+    appearance RGB delta (0-255): cam_head=126, cam_left_wrist=122
+  robot (114 frames)
+  combined (127 frames)
+    robot RGB delta (0-255): cam_head=85, cam_left_wrist=100, cam_right_wrist=101
+  layout (114 frames)
+    combined RGB delta (0-255): cam_head=178, cam_left_wrist=166, cam_right_wrist=167
+  combined_cam (127 frames)
+  camera_static (114 frames)
+  combined (114 frames)
+    combined_cam RGB delta (0-255): cam_head=183, cam_left_wrist=152, cam_right_wrist=160
+place_object_scale episode 19 (seed 1900)
+  baseline (120 frames)
+    combined RGB delta (0-255): cam_head=172, cam_left_wrist=176, cam_right_wrist=176
+  combined_cam (114 frames)
+  background (120 frames)
+    combined_cam RGB delta (0-255): cam_head=175, cam_left_wrist=174, cam_right_wrist=174
+place_object_scale episode 18 (seed 1800)
+  baseline (113 frames)
+    background RGB delta (0-255): cam_head=169, cam_left_wrist=180, cam_right_wrist=150
+  lighting (120 frames)
+  appearance (120 frames)
+  background (113 frames)
+    appearance RGB delta (0-255): cam_head=126, cam_left_wrist=43
+  robot (120 frames)
+    background RGB delta (0-255): cam_head=144, cam_left_wrist=145, cam_right_wrist=145
+  lighting (113 frames)
+    robot RGB delta (0-255): cam_head=90, cam_left_wrist=102, cam_right_wrist=105
+  layout (120 frames)
+  appearance (113 frames)
+    appearance RGB delta (0-255): cam_head=128, cam_left_wrist=118
+  robot (113 frames)
+  camera_static (120 frames)
+  combined (120 frames)
+    robot RGB delta (0-255): cam_head=94.5, cam_left_wrist=109, cam_right_wrist=110
+  layout (113 frames)
+    combined RGB delta (0-255): cam_head=166, cam_left_wrist=176, cam_right_wrist=178
+  combined_cam (120 frames)
+  camera_static (113 frames)
+  combined (113 frames)
+    combined_cam RGB delta (0-255): cam_head=152, cam_left_wrist=160, cam_right_wrist=166
+place_a2b_left episode 1 (seed 100)
+    combined RGB delta (0-255): cam_head=153, cam_left_wrist=154, cam_right_wrist=153
+  combined_cam (113 frames)
+  baseline (119 frames)
+    combined_cam RGB delta (0-255): cam_head=178, cam_left_wrist=168, cam_right_wrist=163
+place_a2b_left episode 0 (seed 0)
+  background (119 frames)
+Skipping unsuccessful seed 0
+place_a2b_left episode 0 (seed 1)
+Skipping unsuccessful seed 1
+place_a2b_left episode 0 (seed 2)
+Skipping unsuccessful seed 2
+place_a2b_left episode 0 (seed 3)
+  baseline (124 frames)
+    background RGB delta (0-255): cam_head=155, cam_left_wrist=153, cam_right_wrist=149
+  lighting (119 frames)
+  appearance (119 frames)
+  background (124 frames)
+    appearance RGB delta (0-255): cam_head=109, cam_left_wrist=127
+  robot (119 frames)
+    background RGB delta (0-255): cam_head=190, cam_left_wrist=160, cam_right_wrist=178
+  lighting (124 frames)
+    robot RGB delta (0-255): cam_head=77, cam_left_wrist=93, cam_right_wrist=93
+  layout (119 frames)
+  appearance (124 frames)
+  camera_static (119 frames)
+  combined (119 frames)
+    appearance RGB delta (0-255): cam_head=86, cam_right_wrist=89
+  robot (124 frames)
+    combined RGB delta (0-255): cam_head=144, cam_left_wrist=173, cam_right_wrist=175
+  combined_cam (119 frames)
+    robot RGB delta (0-255): cam_head=97, cam_left_wrist=107, cam_right_wrist=109
+  layout (124 frames)
+    combined_cam RGB delta (0-255): cam_head=170, cam_left_wrist=165, cam_right_wrist=156
+place_a2b_left episode 3 (seed 300)
+  baseline (119 frames)
+  camera_static (124 frames)
+  combined (124 frames)
+  background (119 frames)
+    combined RGB delta (0-255): cam_head=221, cam_left_wrist=195, cam_right_wrist=203
+  combined_cam (124 frames)
+    background RGB delta (0-255): cam_head=169, cam_left_wrist=177, cam_right_wrist=176
+  lighting (119 frames)
+    combined_cam RGB delta (0-255): cam_head=154, cam_left_wrist=156, cam_right_wrist=151
+place_a2b_left episode 2 (seed 200)
+  baseline (118 frames)
+  appearance (119 frames)
+    appearance RGB delta (0-255): cam_head=24, cam_right_wrist=33
+  robot (119 frames)
+  background (118 frames)
+    robot RGB delta (0-255): cam_head=81, cam_left_wrist=96, cam_right_wrist=104
+  layout (119 frames)
+    background RGB delta (0-255): cam_head=162, cam_left_wrist=150, cam_right_wrist=151
+  lighting (118 frames)
+  camera_static (119 frames)
+  appearance (118 frames)
+  combined (119 frames)
+    appearance RGB delta (0-255): cam_head=117, cam_right_wrist=52
+  robot (118 frames)
+    combined RGB delta (0-255): cam_head=173, cam_left_wrist=186, cam_right_wrist=181
+  combined_cam (119 frames)
+    robot RGB delta (0-255): cam_head=79, cam_left_wrist=91, cam_right_wrist=94
+  layout (118 frames)
+    combined_cam RGB delta (0-255): cam_head=147, cam_left_wrist=151, cam_right_wrist=152
+place_a2b_left episode 5 (seed 500)
+Skipping unsuccessful seed 500
+place_a2b_left episode 5 (seed 501)
+Skipping unsuccessful seed 501
+place_a2b_left episode 5 (seed 502)
+  baseline (117 frames)
+  camera_static (118 frames)
+  combined (118 frames)
+  background (117 frames)
+    combined RGB delta (0-255): cam_head=182, cam_left_wrist=177, cam_right_wrist=173
+  combined_cam (118 frames)
+    background RGB delta (0-255): cam_head=143, cam_left_wrist=163, cam_right_wrist=150
+  lighting (117 frames)
+    combined_cam RGB delta (0-255): cam_head=170, cam_left_wrist=150, cam_right_wrist=161
+place_a2b_left episode 4 (seed 400)
+  baseline (120 frames)
+  appearance (117 frames)
+    appearance RGB delta (0-255): cam_head=79, cam_left_wrist=86
+  robot (117 frames)
+  background (120 frames)
+    robot RGB delta (0-255): cam_head=84, cam_left_wrist=99, cam_right_wrist=100
+  layout (117 frames)
+    background RGB delta (0-255): cam_head=203, cam_left_wrist=161, cam_right_wrist=186
+  lighting (120 frames)
+  camera_static (117 frames)
+  combined (117 frames)
+  appearance (120 frames)
+    combined RGB delta (0-255): cam_head=180, cam_left_wrist=185, cam_right_wrist=186
+  combined_cam (117 frames)
+    appearance RGB delta (0-255): cam_head=59, cam_right_wrist=8
+  robot (120 frames)
+    combined_cam RGB delta (0-255): cam_head=204, cam_left_wrist=195, cam_right_wrist=190
+place_a2b_left episode 7 (seed 700)
+    robot RGB delta (0-255): cam_head=88, cam_left_wrist=100, cam_right_wrist=101
+  layout (120 frames)
+  baseline (125 frames)
+  camera_static (120 frames)
+  background (125 frames)
+  combined (120 frames)
+    background RGB delta (0-255): cam_head=201, cam_left_wrist=195, cam_right_wrist=133
+  lighting (125 frames)
+    combined RGB delta (0-255): cam_head=191, cam_left_wrist=194, cam_right_wrist=192
+  combined_cam (120 frames)
+  appearance (125 frames)
+    combined_cam RGB delta (0-255): cam_head=168, cam_left_wrist=157, cam_right_wrist=158
+place_a2b_left episode 6 (seed 600)
+Skipping unsuccessful seed 600
+place_a2b_left episode 6 (seed 601)
+  baseline (117 frames)
+    appearance RGB delta (0-255): cam_head=28, cam_left_wrist=98
+  robot (125 frames)
+  background (117 frames)
+    robot RGB delta (0-255): cam_head=82, cam_left_wrist=100.5, cam_right_wrist=99
+  layout (125 frames)
+    background RGB delta (0-255): cam_head=194, cam_left_wrist=193, cam_right_wrist=147
+  lighting (117 frames)
+  camera_static (125 frames)
+  combined (125 frames)
+  appearance (117 frames)
+    combined RGB delta (0-255): cam_head=182, cam_left_wrist=174, cam_right_wrist=184
+  combined_cam (125 frames)
+    appearance RGB delta (0-255): cam_head=74, cam_left_wrist=63
+  robot (117 frames)
+    robot RGB delta (0-255): cam_head=86, cam_left_wrist=100, cam_right_wrist=103
+  layout (117 frames)
+    combined_cam RGB delta (0-255): cam_head=159, cam_left_wrist=158, cam_right_wrist=158
+place_a2b_left episode 9 (seed 900)
+Skipping unsuccessful seed 900
+place_a2b_left episode 9 (seed 901)
+  baseline (118 frames)
+  camera_static (117 frames)
+  combined (117 frames)
+  background (118 frames)
+    combined RGB delta (0-255): cam_head=187, cam_left_wrist=182, cam_right_wrist=189
+  combined_cam (117 frames)
+    background RGB delta (0-255): cam_head=169, cam_left_wrist=158, cam_right_wrist=135
+  lighting (118 frames)
+    combined_cam RGB delta (0-255): cam_head=204, cam_left_wrist=190, cam_right_wrist=182
+place_a2b_left episode 8 (seed 800)
+  appearance (118 frames)
+  baseline (115 frames)
+    appearance RGB delta (0-255): cam_head=113, cam_left_wrist=94
+  robot (118 frames)
+  background (115 frames)
+    robot RGB delta (0-255): cam_head=79.5, cam_left_wrist=95, cam_right_wrist=95
+  layout (118 frames)
+    background RGB delta (0-255): cam_head=148, cam_left_wrist=144, cam_right_wrist=145
+  lighting (115 frames)
+  camera_static (118 frames)
+  combined (118 frames)
+  appearance (115 frames)
+    combined RGB delta (0-255): cam_head=176, cam_left_wrist=181, cam_right_wrist=180
+  combined_cam (118 frames)
+    appearance RGB delta (0-255): cam_head=27, cam_right_wrist=26
+  robot (115 frames)
+    combined_cam RGB delta (0-255): cam_head=169, cam_left_wrist=170, cam_right_wrist=171
+place_a2b_left episode 11 (seed 1100)
+  baseline (114 frames)
+    robot RGB delta (0-255): cam_head=87, cam_left_wrist=97, cam_right_wrist=99
+  layout (115 frames)
+  camera_static (115 frames)
+  background (114 frames)
+  combined (115 frames)
+    background RGB delta (0-255): cam_head=166, cam_left_wrist=162, cam_right_wrist=157
+  lighting (114 frames)
+    combined RGB delta (0-255): cam_head=153, cam_left_wrist=153, cam_right_wrist=152
+  combined_cam (115 frames)
+  appearance (114 frames)
+    combined_cam RGB delta (0-255): cam_head=181, cam_left_wrist=179, cam_right_wrist=175
+place_a2b_left episode 10 (seed 1000)
+  baseline (126 frames)
+    appearance RGB delta (0-255): cam_head=100, cam_left_wrist=103
+  robot (114 frames)
+  background (126 frames)
+    robot RGB delta (0-255): cam_head=86, cam_left_wrist=109, cam_right_wrist=100
+  layout (114 frames)
+  camera_static (114 frames)
+    background RGB delta (0-255): cam_head=174, cam_left_wrist=168, cam_right_wrist=155
+  lighting (126 frames)
+  combined (114 frames)
+  appearance (126 frames)
+    combined RGB delta (0-255): cam_head=154, cam_left_wrist=154, cam_right_wrist=153
+  combined_cam (114 frames)
+    appearance RGB delta (0-255): cam_head=34, cam_left_wrist=19
+  robot (126 frames)
+    combined_cam RGB delta (0-255): cam_head=156, cam_left_wrist=174, cam_right_wrist=163
+place_a2b_left episode 13 (seed 1300)
+  baseline (126 frames)
+    robot RGB delta (0-255): cam_head=91, cam_left_wrist=99, cam_right_wrist=102
+  layout (126 frames)
+  background (126 frames)
+  camera_static (126 frames)
+  combined (126 frames)
+    background RGB delta (0-255): cam_head=215, cam_left_wrist=160, cam_right_wrist=207
+  lighting (126 frames)
+    combined RGB delta (0-255): cam_head=147, cam_left_wrist=146, cam_right_wrist=148
+  combined_cam (126 frames)
+  appearance (126 frames)
+    combined_cam RGB delta (0-255): cam_head=153, cam_left_wrist=165, cam_right_wrist=166
+place_a2b_left episode 12 (seed 1200)
+    appearance RGB delta (0-255): cam_head=78, cam_right_wrist=106
+  robot (126 frames)
+  baseline (113 frames)
+    robot RGB delta (0-255): cam_head=84, cam_left_wrist=92, cam_right_wrist=95
+  layout (126 frames)
+  background (113 frames)
+  camera_static (126 frames)
+  combined (126 frames)
+    background RGB delta (0-255): cam_head=178, cam_left_wrist=162, cam_right_wrist=177
+  lighting (113 frames)
+    combined RGB delta (0-255): cam_head=147, cam_left_wrist=160, cam_right_wrist=160
+  combined_cam (126 frames)
+  appearance (113 frames)
+    appearance RGB delta (0-255): cam_head=61, cam_right_wrist=93
+  robot (113 frames)
+    combined_cam RGB delta (0-255): cam_head=176, cam_left_wrist=185, cam_right_wrist=175
+place_a2b_left episode 15 (seed 1500)
+Skipping unsuccessful seed 1500
+place_a2b_left episode 15 (seed 1501)
+  baseline (127 frames)
+    robot RGB delta (0-255): cam_head=78, cam_left_wrist=90, cam_right_wrist=92
+  layout (113 frames)
+  background (127 frames)
+  camera_static (113 frames)
+  combined (113 frames)
+    background RGB delta (0-255): cam_head=240, cam_left_wrist=159, cam_right_wrist=235
+  lighting (127 frames)
+    combined RGB delta (0-255): cam_head=149, cam_left_wrist=177, cam_right_wrist=178
+  combined_cam (113 frames)
+  appearance (127 frames)
+    combined_cam RGB delta (0-255): cam_head=160, cam_left_wrist=169, cam_right_wrist=175
+place_a2b_left episode 14 (seed 1400)
+    appearance RGB delta (0-255): cam_head=94, cam_right_wrist=89
+  robot (127 frames)
+  baseline (109 frames)
+    robot RGB delta (0-255): cam_head=93, cam_left_wrist=99, cam_right_wrist=101
+  layout (127 frames)
+  background (109 frames)
+  camera_static (127 frames)
+    background RGB delta (0-255): cam_head=147, cam_left_wrist=150, cam_right_wrist=155
+  lighting (109 frames)
+  combined (127 frames)
+  appearance (109 frames)
+    combined RGB delta (0-255): cam_head=209, cam_left_wrist=152, cam_right_wrist=196
+  combined_cam (127 frames)
+    appearance RGB delta (0-255): cam_head=95, cam_right_wrist=74
+  robot (109 frames)
+    combined_cam RGB delta (0-255): cam_head=193, cam_left_wrist=209, cam_right_wrist=207
+place_a2b_left episode 17 (seed 1700)
+  baseline (115 frames)
+    robot RGB delta (0-255): cam_head=78, cam_left_wrist=86, cam_right_wrist=88
+  layout (109 frames)
+  background (115 frames)
+  camera_static (109 frames)
+  combined (109 frames)
+    background RGB delta (0-255): cam_head=166, cam_left_wrist=156, cam_right_wrist=167
+  lighting (115 frames)
+    combined RGB delta (0-255): cam_head=233, cam_left_wrist=178, cam_right_wrist=227
+  combined_cam (109 frames)
+  appearance (115 frames)
+    combined_cam RGB delta (0-255): cam_head=135, cam_left_wrist=153, cam_right_wrist=154
+place_a2b_left episode 16 (seed 1600)
+  baseline (114 frames)
+    appearance RGB delta (0-255): cam_head=67, cam_right_wrist=21
+  robot (115 frames)
+    robot RGB delta (0-255): cam_head=82.5, cam_left_wrist=97, cam_right_wrist=98
+  layout (115 frames)
+  background (114 frames)
+  camera_static (115 frames)
+    background RGB delta (0-255): cam_head=126, cam_left_wrist=133, cam_right_wrist=133
+  lighting (114 frames)
+  combined (115 frames)
+  appearance (114 frames)
+    combined RGB delta (0-255): cam_head=185, cam_left_wrist=178, cam_right_wrist=179
+  combined_cam (115 frames)
+    appearance RGB delta (0-255): cam_head=120, cam_left_wrist=140
+  robot (114 frames)
+    combined_cam RGB delta (0-255): cam_head=179, cam_left_wrist=178, cam_right_wrist=175
+place_a2b_left episode 19 (seed 1900)
+Skipping unsuccessful seed 1900
+place_a2b_left episode 19 (seed 1901)
+  baseline (125 frames)
+    robot RGB delta (0-255): cam_head=72, cam_left_wrist=82, cam_right_wrist=85
+  layout (114 frames)
+  background (125 frames)
+  camera_static (114 frames)
+  combined (114 frames)
+    background RGB delta (0-255): cam_head=141, cam_left_wrist=144, cam_right_wrist=145
+  lighting (125 frames)
+    combined RGB delta (0-255): cam_head=165, cam_left_wrist=176, cam_right_wrist=162
+  combined_cam (114 frames)
+  appearance (125 frames)
+    combined_cam RGB delta (0-255): cam_head=160, cam_left_wrist=167, cam_right_wrist=156
+place_a2b_left episode 18 (seed 1800)
+  baseline (118 frames)
+    appearance RGB delta (0-255): cam_head=54, cam_right_wrist=127
+  robot (125 frames)
+  background (118 frames)
+    robot RGB delta (0-255): cam_head=74.5, cam_left_wrist=81, cam_right_wrist=85
+  layout (125 frames)
+    background RGB delta (0-255): cam_head=156, cam_left_wrist=159, cam_right_wrist=158
+  lighting (118 frames)
+  camera_static (125 frames)
+  combined (125 frames)
+  appearance (118 frames)
+    combined RGB delta (0-255): cam_head=174, cam_left_wrist=149, cam_right_wrist=161
+  combined_cam (125 frames)
+    appearance RGB delta (0-255): cam_head=93, cam_left_wrist=79
+  robot (118 frames)
+    combined_cam RGB delta (0-255): cam_head=156, cam_left_wrist=155, cam_right_wrist=155
+place_a2b_right episode 1 (seed 100)
+    robot RGB delta (0-255): cam_head=75, cam_left_wrist=88, cam_right_wrist=90
+  layout (118 frames)
+  baseline (119 frames)
+  camera_static (118 frames)
+  combined (118 frames)
+  background (119 frames)
+    combined RGB delta (0-255): cam_head=179, cam_left_wrist=178, cam_right_wrist=174
+  combined_cam (118 frames)
+    background RGB delta (0-255): cam_head=136, cam_left_wrist=135, cam_right_wrist=135
+  lighting (119 frames)
+    combined_cam RGB delta (0-255): cam_head=188, cam_left_wrist=179, cam_right_wrist=171
+place_a2b_right episode 0 (seed 0)
+  appearance (119 frames)
+Skipping unsuccessful seed 0
+place_a2b_right episode 0 (seed 1)
+  baseline (125 frames)
+    appearance RGB delta (0-255): cam_head=99, cam_left_wrist=128
+  robot (119 frames)
+    robot RGB delta (0-255): cam_head=87.5, cam_left_wrist=101, cam_right_wrist=103
+  layout (119 frames)
+  background (125 frames)
+  camera_static (119 frames)
+    background RGB delta (0-255): cam_head=199, cam_left_wrist=177, cam_right_wrist=190
+  lighting (125 frames)
+  combined (119 frames)
+  appearance (125 frames)
+    combined RGB delta (0-255): cam_head=170, cam_left_wrist=190, cam_right_wrist=190
+  combined_cam (119 frames)
+    appearance RGB delta (0-255): cam_head=103, cam_right_wrist=100
+  robot (125 frames)
+    combined_cam RGB delta (0-255): cam_head=152, cam_left_wrist=150, cam_right_wrist=155
+place_a2b_right episode 3 (seed 300)
+  baseline (119 frames)
+    robot RGB delta (0-255): cam_head=84, cam_left_wrist=93, cam_right_wrist=97
+  layout (125 frames)
+  background (119 frames)
+  camera_static (125 frames)
+    background RGB delta (0-255): cam_head=174, cam_left_wrist=174, cam_right_wrist=174
+  lighting (119 frames)
+  combined (125 frames)
+  appearance (119 frames)
+    combined RGB delta (0-255): cam_head=195, cam_left_wrist=147, cam_right_wrist=182
+  combined_cam (125 frames)
+    appearance RGB delta (0-255): cam_head=24, cam_right_wrist=23
+  robot (119 frames)
+    combined_cam RGB delta (0-255): cam_head=169, cam_left_wrist=153, cam_right_wrist=158
+place_a2b_right episode 2 (seed 200)
+  baseline (118 frames)
+    robot RGB delta (0-255): cam_head=86, cam_left_wrist=99, cam_right_wrist=100
+  layout (119 frames)
+  background (118 frames)
+  camera_static (119 frames)
+  combined (119 frames)
+    background RGB delta (0-255): cam_head=148, cam_left_wrist=167, cam_right_wrist=168
+  lighting (118 frames)
+    combined RGB delta (0-255): cam_head=191, cam_left_wrist=187, cam_right_wrist=185
+  combined_cam (119 frames)
+  appearance (118 frames)
+    combined_cam RGB delta (0-255): cam_head=195, cam_left_wrist=169, cam_right_wrist=175
+place_a2b_right episode 5 (seed 500)
+  baseline (125 frames)
+    appearance RGB delta (0-255): cam_head=109, cam_right_wrist=91
+  robot (118 frames)
+  background (125 frames)
+    robot RGB delta (0-255): cam_head=93, cam_left_wrist=109, cam_right_wrist=111
+  layout (118 frames)
+    background RGB delta (0-255): cam_head=198, cam_left_wrist=185, cam_right_wrist=157
+  lighting (125 frames)
+  camera_static (118 frames)
+  combined (118 frames)
+  appearance (125 frames)
+    combined RGB delta (0-255): cam_head=169, cam_left_wrist=168, cam_right_wrist=158
+  combined_cam (118 frames)
+    appearance RGB delta (0-255): cam_head=118, cam_left_wrist=120
+  robot (125 frames)
+    combined_cam RGB delta (0-255): cam_head=192, cam_left_wrist=164, cam_right_wrist=173
+place_a2b_right episode 4 (seed 400)
+  baseline (131 frames)
+    robot RGB delta (0-255): cam_head=86, cam_left_wrist=104, cam_right_wrist=103
+  layout (125 frames)
+  background (131 frames)
+  camera_static (125 frames)
+  combined (125 frames)
+    background RGB delta (0-255): cam_head=150, cam_left_wrist=168, cam_right_wrist=169
+  lighting (131 frames)
+    combined RGB delta (0-255): cam_head=164, cam_left_wrist=169, cam_right_wrist=171
+  combined_cam (125 frames)
+  appearance (131 frames)
+    combined_cam RGB delta (0-255): cam_head=198, cam_left_wrist=187, cam_right_wrist=184
+place_a2b_right episode 7 (seed 700)
+  baseline (113 frames)
+    appearance RGB delta (0-255): cam_head=101, cam_right_wrist=105
+  robot (131 frames)
+  background (113 frames)
+    robot RGB delta (0-255): cam_head=76, cam_left_wrist=89, cam_right_wrist=90
+  layout (131 frames)
+    background RGB delta (0-255): cam_head=197, cam_left_wrist=175, cam_right_wrist=206
+  lighting (113 frames)
+  appearance (113 frames)
+  camera_static (131 frames)
+  combined (131 frames)
+    appearance RGB delta (0-255): cam_head=43, cam_right_wrist=124
+  robot (113 frames)
+    combined RGB delta (0-255): cam_head=198, cam_left_wrist=200, cam_right_wrist=201
+  combined_cam (131 frames)
+    robot RGB delta (0-255): cam_head=92, cam_left_wrist=100, cam_right_wrist=103
+  layout (113 frames)
+    combined_cam RGB delta (0-255): cam_head=200, cam_left_wrist=141, cam_right_wrist=178
+place_a2b_right episode 6 (seed 600)
+Skipping unsuccessful seed 600
+place_a2b_right episode 6 (seed 601)
+  camera_static (113 frames)
+  baseline (115 frames)
+  combined (113 frames)
+    combined RGB delta (0-255): cam_head=163, cam_left_wrist=175, cam_right_wrist=175
+  combined_cam (113 frames)
+  background (115 frames)
+    combined_cam RGB delta (0-255): cam_head=181, cam_left_wrist=149, cam_right_wrist=169
+place_a2b_right episode 9 (seed 900)
+    background RGB delta (0-255): cam_head=155, cam_left_wrist=149, cam_right_wrist=131
+  lighting (115 frames)
+  baseline (117 frames)
+  appearance (115 frames)
+  background (117 frames)
+    appearance RGB delta (0-255): cam_head=72, cam_left_wrist=57
+  robot (115 frames)
+    background RGB delta (0-255): cam_head=205, cam_left_wrist=198, cam_right_wrist=200
+  lighting (117 frames)
+    robot RGB delta (0-255): cam_head=93, cam_left_wrist=111, cam_right_wrist=111
+  layout (115 frames)
+  appearance (117 frames)
+    appearance RGB delta (0-255): cam_head=89, cam_left_wrist=24
+  robot (117 frames)
+  camera_static (115 frames)
+  combined (115 frames)
+    robot RGB delta (0-255): cam_head=90.5, cam_left_wrist=115, cam_right_wrist=109
+  layout (117 frames)
+    combined RGB delta (0-255): cam_head=147, cam_left_wrist=136, cam_right_wrist=135
+  combined_cam (115 frames)
+  camera_static (117 frames)
+  combined (117 frames)
+    combined_cam RGB delta (0-255): cam_head=213, cam_left_wrist=199, cam_right_wrist=181
+place_a2b_right episode 8 (seed 800)
+  baseline (114 frames)
+    combined RGB delta (0-255): cam_head=176, cam_left_wrist=172, cam_right_wrist=175
+  combined_cam (117 frames)
+  background (114 frames)
+    combined_cam RGB delta (0-255): cam_head=177, cam_left_wrist=169, cam_right_wrist=165
+place_a2b_right episode 11 (seed 1100)
+Skipping unsuccessful seed 1100
+place_a2b_right episode 11 (seed 1101)
+Skipping unsuccessful seed 1101
+place_a2b_right episode 11 (seed 1102)
+  baseline (133 frames)
+    background RGB delta (0-255): cam_head=169, cam_left_wrist=163, cam_right_wrist=164
+  lighting (114 frames)
+  appearance (114 frames)
+  background (133 frames)
+    appearance RGB delta (0-255): cam_head=131, cam_left_wrist=22
+  robot (114 frames)
+    background RGB delta (0-255): cam_head=173, cam_left_wrist=169, cam_right_wrist=171
+  lighting (133 frames)
+    robot RGB delta (0-255): cam_head=86, cam_left_wrist=95, cam_right_wrist=98
+  layout (114 frames)
+  appearance (133 frames)
+  camera_static (114 frames)
+  combined (114 frames)
+    appearance RGB delta (0-255): cam_head=13, cam_right_wrist=105
+  robot (133 frames)
+    combined RGB delta (0-255): cam_head=229, cam_left_wrist=217, cam_right_wrist=199
+  combined_cam (114 frames)
+    robot RGB delta (0-255): cam_head=81, cam_left_wrist=95, cam_right_wrist=97
+  layout (133 frames)
+    combined_cam RGB delta (0-255): cam_head=213, cam_left_wrist=203, cam_right_wrist=150
+place_a2b_right episode 10 (seed 1000)
+  baseline (126 frames)
+  camera_static (133 frames)
+  combined (133 frames)

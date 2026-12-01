@@ -11,6 +11,7 @@ viewer_show.*
 eval_video/
 **/.DS_Store
 *.bac
+*.log
 doc/
 vendor/
 

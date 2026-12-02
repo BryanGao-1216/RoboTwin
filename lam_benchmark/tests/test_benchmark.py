@@ -397,6 +397,73 @@ class TestManifestAndMetrics(unittest.TestCase):
             self.assertEqual(lat_e.shape, (3, 4 * 16))
             np.testing.assert_array_equal(tok_e, tok_q)
 
+    def test_univla_demo_checkpoint_load_and_inference(self):
+        import torch
+        from lam_benchmark.demo.univla.model import UniVLAStage2Encoder
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # Lightweight Stage-2 checkpoint with exact Lightning `{"state_dict": {"lam.*": ...}}` structure
+            ref = UniVLAStage2Encoder(
+                dino_dim=64, model_dim=64, latent_dim=16,
+                num_latents=16, num_latents_uncontrol=16, num_codes=4,
+                enc_blocks=2, num_heads=4,
+                dino_patch_size=14, dino_depth=2, dino_num_heads=4,
+                dino_num_registers=4, dino_pos_embed_len=37 * 37 + 1,
+            )
+            # Include `lam.` prefix + dummy unused decoder keys + chunked DINOv2 key test
+            sd = {}
+            for k, v in ref.state_dict().items():
+                if k.startswith("dino_encoder.blocks."):
+                    parts = k.split(".")
+                    k_chunked = ".".join([parts[0], parts[1], "0", parts[2], *parts[3:]])
+                    sd[f"lam.{k_chunked}"] = v
+                else:
+                    sd[f"lam.{k}"] = v
+            sd["lam.decoder.dummy_weight"] = torch.zeros(4)
+            ckpt_path = Path(tmp) / "lam-stage-2.ckpt"
+            torch.save({"state_dict": sd}, ckpt_path)
+
+            adapter = load_adapter(
+                "lam_benchmark.demo.univla.adapter:UniVLAAdapter",
+                {"checkpoint": str(ckpt_path), "device": "cpu", "representation": "quantized"},
+            )
+            self.assertEqual(adapter.model_cfg["num_latents"], 16)
+            self.assertEqual(adapter.model_cfg["num_codes"], 4)
+            self.assertEqual(adapter.model_cfg["enc_blocks"], 2)
+            self.assertEqual(adapter.model_cfg["dino_depth"], 2)
+
+            rng = np.random.default_rng(1)
+            img_s = rng.integers(0, 256, size=(3, 240, 320, 3), dtype=np.uint8)
+            img_e = rng.integers(0, 256, size=(3, 240, 320, 3), dtype=np.uint8)
+            img_s[1] = img_s[0]
+            img_e[1] = img_e[0]
+
+            batch = {
+                "images_start": {"observation.images.cam_high": img_s},
+                "images_end": {"observation.images.cam_high": img_e},
+                "instructions": ["a", "a", "b"],
+                "tasks": ["t", "t", "t"],
+                "chunk_size": 15,
+                "cameras": ("observation.images.cam_high",),
+            }
+            out_q = adapter.encode_batch(batch)
+            lat_q, tok_q = _normalize_adapter_output(out_q, batch_size=3)
+            self.assertEqual(lat_q.shape, (3, 4 * 16))
+            self.assertEqual(tok_q.shape, (3, 4))
+            np.testing.assert_allclose(lat_q[0], lat_q[1], atol=1e-6)
+            np.testing.assert_array_equal(tok_q[0], tok_q[1])
+
+            for rep in ("pre_quant", "uncontrollable"):
+                adp = load_adapter(
+                    "lam_benchmark.demo.univla.adapter:UniVLAAdapter",
+                    {"checkpoint": str(ckpt_path), "device": "cpu", "representation": rep},
+                )
+                out_r = adp.encode_batch(batch)
+                lat_r, tok_r = _normalize_adapter_output(out_r, batch_size=3)
+                self.assertEqual(lat_r.shape, (3, 4 * 16))
+                self.assertEqual(tok_r.shape, (3, 4))
+                np.testing.assert_allclose(lat_r[0], lat_r[1], atol=1e-6)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

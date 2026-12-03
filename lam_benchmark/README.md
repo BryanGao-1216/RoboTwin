@@ -22,7 +22,7 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
    - Reports `centered_cosine_sim` (`c-Sim`), `raw_cosine_sim`, dimensionless `normalized_l2_dist`, collapse diagnostics (`effective_rank`, `mean_dim_std`), and optional VQ `token_match_rate` / `sequence_exact_match`.
 2. **Pillar 3 — Zero-Shot OOD Cumulative Action Probe**:
    - Trains the fixed 2-layer MLP **strictly on `baseline` training folds**, then evaluates zero-shot on held-out `baseline` (ID) and all OOD perturbations (`App-OOD`, `View-OOD`, `Comp-OOD`).
-   - Reports `Action R²`, `Retention Rate (OOD R² / ID R²)`, `Dir-Cos`, `Pos MAE (mm)`, `Rot MAE (deg)`, `Gripper MAE`, plus breakdowns by condition, task, primitive phase, and head RGB shift.
+   - Primary metric: standardized MSE **`mse_norm` ↓** (`0.0` = exact prediction, `1.0` = mean-prediction baseline), together with **`ood_mse_gap` ($\Delta\text{MSE} = \text{MSE}_{\text{OOD}} - \text{MSE}_{\text{ID}}$ ↓)**, `Dir-Cos`, component MSEs (`position`, `rotation`, `gripper`), plus breakdowns by condition, task, primitive phase, and head RGB shift.
 
 ---
 

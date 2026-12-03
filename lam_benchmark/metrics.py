@@ -1,4 +1,4 @@
-"""Pillar 1 (Centered Latent Invariance) & Pillar 3 (Fixed 2-Layer MLP OOD Cumulative Action Probe)."""
+"""Pillar 1 (Centered Latent Invariance) & Pillar 3 (Fixed 2-Layer MLP Cumulative Action MSE Probe)."""
 from __future__ import annotations
 
 from typing import Any
@@ -7,7 +7,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from .geometry import cartesian_component_indices, parse_cartesian_layout
+from .geometry import cartesian_component_indices
 from .manifest import BenchmarkManifest, condition_group
 from .protocol import (
     MLP_BATCH_SIZE,
@@ -207,7 +207,7 @@ def compute_pillar1_invariance(
 
 
 # =============================================================================
-# Pillar 3: Zero-Shot OOD Cumulative Action Probe (Fixed 2-Layer MLP, 5-Fold CV)
+# Pillar 3: Zero-Shot OOD Cumulative Action Probe (Fixed 2-Layer MLP, mse_norm)
 # =============================================================================
 
 def _build_mlp(in_dim: int, out_dim: int, device: torch.device) -> nn.Module:
@@ -314,55 +314,11 @@ def _fit_and_predict_mlp(
     return Y_pred, {"best_epoch": best_epoch, "best_val_mse": round(best_val, 6)}
 
 
-def _r2_score_multioutput(
-    y_true_std: np.ndarray,
-    y_pred_std: np.ndarray,
-    *,
-    denom_var: float | None = None,
-) -> float:
-    ss_res = float(np.sum((y_true_std - y_pred_std) ** 2))
-    if denom_var is None:
-        mean_y = np.mean(y_true_std, axis=0, keepdims=True)
-        ss_tot = float(np.sum((y_true_std - mean_y) ** 2))
-    else:
-        ss_tot = float(denom_var)
-    if ss_tot <= 1e-12:
-        return 0.0
-    return float(1.0 - ss_res / ss_tot)
-
-
-def _physical_errors(
-    y_true: np.ndarray,
-    y_pred: np.ndarray,
-    *,
-    action_space: str,
-    state_names: list[str] | None,
-) -> dict[str, float]:
-    if action_space == "joints":
-        mae_rad = float(np.mean(np.abs(y_true - y_pred)))
-        return {"joint_mae_deg": round(float(np.rad2deg(mae_rad)), 4)}
-
-    arms = parse_cartesian_layout(state_names, y_true.shape[1])
-    pos_errs, rot_errs, grip_errs = [], [], []
-    for arm in arms:
-        pos_errs.append(np.linalg.norm(y_true[:, arm.pos_slice] - y_pred[:, arm.pos_slice], axis=-1))
-        rot_errs.append(np.linalg.norm(y_true[:, arm.rot_slice] - y_pred[:, arm.rot_slice], axis=-1))
-        grip_errs.append(np.abs(y_true[:, arm.gripper_slice] - y_pred[:, arm.gripper_slice]))
-    pos_mae_mm = float(np.mean(np.concatenate(pos_errs)) * 1000.0)
-    rot_mae_deg = float(np.rad2deg(np.mean(np.concatenate(rot_errs))))
-    grip_mae = float(np.mean(np.concatenate(grip_errs, axis=-1)))
-    return {
-        "pos_mae_mm": round(pos_mae_mm, 3),
-        "rot_mae_deg": round(rot_mae_deg, 3),
-        "gripper_mae": round(grip_mae, 4),
-    }
-
-
 def compute_pillar3_action_probe(
     manifest: BenchmarkManifest,
     latents: np.ndarray,
 ) -> dict[str, Any]:
-    """Train fixed 2-layer MLP strictly on baseline train folds; zero-shot test on baseline + OOD."""
+    """Train fixed 2-layer MLP strictly on baseline train folds; score standardized MSE (mse_norm)."""
     X = np.asarray(latents, dtype=np.float64)
     Y = np.asarray(manifest.cumulative_action, dtype=np.float64)
     _, action_dim = Y.shape
@@ -375,7 +331,6 @@ def compute_pillar3_action_probe(
     state_names = manifest.meta.get("state_names")
     base_pert_idx = perts.index("baseline")
 
-    Y_pred_all = np.zeros_like(Y)
     Y_true_std_all = np.zeros_like(Y)
     Y_pred_std_all = np.zeros_like(Y)
     active_dims_per_fold: list[np.ndarray] = []
@@ -414,7 +369,6 @@ def compute_pillar3_action_probe(
 
         Y_true_std_all[te_mask] = Y_te_std
         Y_pred_std_all[te_mask] = Y_te_pred_std
-        Y_pred_all[te_mask] = Y_te_pred_std * y_std + y_mean
 
     global_active_dims = np.all(np.stack(active_dims_per_fold, axis=0), axis=0)
     if not np.any(global_active_dims):
@@ -425,51 +379,45 @@ def compute_pillar3_action_probe(
         if action_space == "cartesian" else {}
     )
 
-    def _eval_subset(mask: np.ndarray, *, id_r2_ref: float | None = None) -> dict[str, Any]:
+    def _eval_subset(mask: np.ndarray, *, id_mse_ref: float | None = None) -> dict[str, Any]:
         count = int(np.sum(mask))
         if count == 0:
             return {"num_samples": 0}
 
         yt_s = Y_true_std_all[mask][:, global_active_dims]
         yp_s = Y_pred_std_all[mask][:, global_active_dims]
-        r2 = _r2_score_multioutput(yt_s, yp_s)
         mse_norm = float(np.mean((yt_s - yp_s) ** 2))
         dir_cos = float(np.mean(_safe_cosine(yt_s, yp_s)))
 
-        fold_r2s = []
+        fold_mses = []
         for f in range(n_folds):
             fm = mask & (manifest.fold == f)
             if np.any(fm):
                 f_yt = Y_true_std_all[fm][:, global_active_dims]
                 f_yp = Y_pred_std_all[fm][:, global_active_dims]
-                fold_r2s.append(_r2_score_multioutput(f_yt, f_yp))
+                fold_mses.append(float(np.mean((f_yt - f_yp) ** 2)))
 
         res: dict[str, Any] = {
             "num_samples": count,
-            "r2": round(r2, 6),
-            "r2_fold_std": round(float(np.std(fold_r2s)), 6) if len(fold_r2s) > 1 else 0.0,
             "mse_norm": round(mse_norm, 6),
+            "mse_norm_fold_std": round(float(np.std(fold_mses)), 6) if len(fold_mses) > 1 else 0.0,
             "dir_cosine": round(dir_cos, 6),
         }
-        if id_r2_ref is not None:
-            res["retention"] = round(float(r2 / id_r2_ref), 6) if id_r2_ref > 1e-4 else None
+        if id_mse_ref is not None:
+            res["ood_mse_gap"] = round(float(mse_norm - id_mse_ref), 6)
 
         for comp_name, idx_list in comp_indices.items():
             valid_idx = [i for i in idx_list if global_active_dims[i]]
             if valid_idx:
-                c_r2 = _r2_score_multioutput(
-                    Y_true_std_all[mask][:, valid_idx],
-                    Y_pred_std_all[mask][:, valid_idx],
-                )
-                res[f"{comp_name}_r2"] = round(c_r2, 6)
+                c_mse = float(np.mean((Y_true_std_all[mask][:, valid_idx] - Y_pred_std_all[mask][:, valid_idx]) ** 2))
+                res[f"{comp_name}_mse_norm"] = round(c_mse, 6)
 
-        res.update(_physical_errors(Y[mask], Y_pred_all[mask], action_space=action_space, state_names=state_names))
         return res
 
     base_mask = manifest.perturbation_idx == base_pert_idx
     baseline_stats = _eval_subset(base_mask)
     baseline_stats["group"] = "baseline"
-    id_r2 = float(baseline_stats["r2"])
+    id_mse = float(baseline_stats["mse_norm"])
 
     per_condition: dict[str, dict[str, Any]] = {"baseline": baseline_stats}
     grouped_lists: dict[str, list[dict[str, Any]]] = {
@@ -478,7 +426,7 @@ def compute_pillar3_action_probe(
     for p_idx, p_name in enumerate(perts):
         if p_name == "baseline":
             continue
-        stats = _eval_subset(manifest.perturbation_idx == p_idx, id_r2_ref=id_r2)
+        stats = _eval_subset(manifest.perturbation_idx == p_idx, id_mse_ref=id_mse)
         stats["group"] = condition_group(p_name)
         per_condition[p_name] = stats
         if stats["num_samples"] > 0:
@@ -487,11 +435,9 @@ def compute_pillar3_action_probe(
             if grp in grouped_lists:
                 grouped_lists[grp].append(stats)
 
-    agg_keys = ("r2", "retention", "mse_norm", "dir_cosine")
+    agg_keys = ("mse_norm", "ood_mse_gap", "dir_cosine")
     if action_space == "cartesian":
-        agg_keys = (*agg_keys, "position_r2", "rotation_r2", "gripper_r2", "pos_mae_mm", "rot_mae_deg", "gripper_mae")
-    else:
-        agg_keys = (*agg_keys, "joint_mae_deg")
+        agg_keys = (*agg_keys, "position_mse_norm", "rotation_mse_norm", "gripper_mse_norm")
 
     groups: dict[str, Any] = {"baseline": baseline_stats}
     for grp_name, items in grouped_lists.items():
@@ -503,19 +449,19 @@ def compute_pillar3_action_probe(
         t_base = base_mask & (manifest.task_idx == t_idx)
         t_ood = ood_mask & (manifest.task_idx == t_idx)
         t_id_stats = _eval_subset(t_base)
-        t_id_r2 = float(t_id_stats.get("r2", 0.0))
-        t_ood_stats = _eval_subset(t_ood, id_r2_ref=t_id_r2)
+        t_id_mse = float(t_id_stats.get("mse_norm", 0.0))
+        t_ood_stats = _eval_subset(t_ood, id_mse_ref=t_id_mse)
         entry = {
-            "id_r2": t_id_stats.get("r2"),
-            "all_ood_r2": t_ood_stats.get("r2"),
-            "all_ood_retention": t_ood_stats.get("retention"),
+            "id_mse_norm": t_id_stats.get("mse_norm"),
+            "all_ood_mse_norm": t_ood_stats.get("mse_norm"),
+            "all_ood_mse_gap": t_ood_stats.get("ood_mse_gap"),
         }
         for grp_name in ("app_ood", "view_ood", "comp_ood"):
             grp_conds = [i for i, p in enumerate(perts) if condition_group(p) == grp_name]
             if grp_conds:
                 g_mask = t_ood & np.isin(manifest.perturbation_idx, grp_conds)
                 if np.any(g_mask):
-                    entry[f"{grp_name}_r2"] = _eval_subset(g_mask).get("r2")
+                    entry[f"{grp_name}_mse_norm"] = _eval_subset(g_mask).get("mse_norm")
         per_task[t_name] = entry
 
     per_phase: dict[str, Any] = {}
@@ -523,13 +469,13 @@ def compute_pillar3_action_probe(
         ph_base = base_mask & (manifest.phase_idx == ph_idx)
         ph_ood = ood_mask & (manifest.phase_idx == ph_idx)
         if np.any(ph_ood):
-            ph_id_r2 = float(_eval_subset(ph_base).get("r2", 0.0)) if np.any(ph_base) else None
-            stats = _eval_subset(ph_ood, id_r2_ref=ph_id_r2)
-            stats["id_r2"] = round(ph_id_r2, 6) if ph_id_r2 is not None else None
+            ph_id_mse = float(_eval_subset(ph_base).get("mse_norm", 0.0)) if np.any(ph_base) else None
+            stats = _eval_subset(ph_ood, id_mse_ref=ph_id_mse)
+            stats["id_mse_norm"] = round(ph_id_mse, 6) if ph_id_mse is not None else None
             per_phase[ph_name] = stats
 
     visual_diff_bins = {
-        label: _eval_subset(mask, id_r2_ref=id_r2)
+        label: _eval_subset(mask, id_mse_ref=id_mse)
         for label, mask in _visual_diff_bin_masks(manifest, ood_mask)
     }
 
@@ -556,7 +502,7 @@ def evaluate_latents(
     model_name: str = "unknown_lam",
     feature_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run Pillar 1 (c-Sim) + Pillar 3 (Fixed 2-Layer MLP Cumulative OOD Action Probe)."""
+    """Run Pillar 1 (c-Sim) + Pillar 3 (Fixed 2-Layer MLP Cumulative Action mse_norm)."""
     pillar1 = compute_pillar1_invariance(manifest, latents, tokens=tokens)
     pillar3 = compute_pillar3_action_probe(manifest, latents)
 
@@ -566,15 +512,15 @@ def evaluate_latents(
         "probe": PROBE_TYPE,
         "chunk_size": int(manifest.meta["chunk_size"]),
         "action_space": str(manifest.meta["action_space"]),
-        "id_action_r2": pillar3["groups"]["baseline"].get("r2"),
-        "app_ood_action_r2": pillar3["groups"]["app_ood"].get("r2"),
-        "view_ood_action_r2": pillar3["groups"]["view_ood"].get("r2"),
-        "comp_ood_action_r2": pillar3["groups"]["comp_ood"].get("r2"),
-        "all_ood_action_r2": pillar3["groups"]["all_ood"].get("r2"),
-        "app_ood_retention": pillar3["groups"]["app_ood"].get("retention"),
-        "view_ood_retention": pillar3["groups"]["view_ood"].get("retention"),
-        "comp_ood_retention": pillar3["groups"]["comp_ood"].get("retention"),
-        "all_ood_retention": pillar3["groups"]["all_ood"].get("retention"),
+        "id_mse_norm": pillar3["groups"]["baseline"].get("mse_norm"),
+        "app_ood_mse_norm": pillar3["groups"]["app_ood"].get("mse_norm"),
+        "view_ood_mse_norm": pillar3["groups"]["view_ood"].get("mse_norm"),
+        "comp_ood_mse_norm": pillar3["groups"]["comp_ood"].get("mse_norm"),
+        "all_ood_mse_norm": pillar3["groups"]["all_ood"].get("mse_norm"),
+        "app_ood_mse_gap": pillar3["groups"]["app_ood"].get("ood_mse_gap"),
+        "view_ood_mse_gap": pillar3["groups"]["view_ood"].get("ood_mse_gap"),
+        "comp_ood_mse_gap": pillar3["groups"]["comp_ood"].get("ood_mse_gap"),
+        "all_ood_mse_gap": pillar3["groups"]["all_ood"].get("ood_mse_gap"),
         "app_ood_csim": pillar1["groups"]["app_ood"].get("centered_cosine_sim"),
         "view_ood_csim": pillar1["groups"]["view_ood"].get("centered_cosine_sim"),
         "comp_ood_csim": pillar1["groups"]["comp_ood"].get("centered_cosine_sim"),
@@ -595,11 +541,11 @@ def evaluate_latents(
     }
 
 
-def _fmt(val: float | None, digits: int = 4, pct: bool = False) -> str:
+def _fmt(val: float | None, digits: int = 4, signed: bool = False) -> str:
     if val is None:
         return "-"
-    if pct:
-        return f"{val * 100:.1f}%"
+    if signed:
+        return f"{val:+.{digits}f}"
     return f"{val:.{digits}f}"
 
 
@@ -619,9 +565,9 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         "",
         "## 1. Headline Summary",
         "",
-        "| Model | ID R² ↑ | App-OOD R² ↑ | View-OOD R² ↑ | Comp-OOD R² ↑ | All-OOD R² ↑ | All-OOD Ret ↑ | App c-Sim ↑ | View c-Sim ↑ | Comp c-Sim ↑ |",
+        "| Model | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD MSE ↓ | All-OOD ΔMSE ↓ | App c-Sim ↑ | View c-Sim ↑ | Comp c-Sim ↑ |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
-        f"| **{s['model_name']}** | {_fmt(s['id_action_r2'])} | {_fmt(s['app_ood_action_r2'])} | {_fmt(s['view_ood_action_r2'])} | {_fmt(s['comp_ood_action_r2'])} | {_fmt(s['all_ood_action_r2'])} | {_fmt(s['all_ood_retention'], pct=True)} | {_fmt(s['app_ood_csim'])} | {_fmt(s['view_ood_csim'])} | {_fmt(s['comp_ood_csim'])} |",
+        f"| **{s['model_name']}** | {_fmt(s['id_mse_norm'])} | {_fmt(s['app_ood_mse_norm'])} | {_fmt(s['view_ood_mse_norm'])} | {_fmt(s['comp_ood_mse_norm'])} | {_fmt(s['all_ood_mse_norm'])} | {_fmt(s['all_ood_mse_gap'], signed=True)} | {_fmt(s['app_ood_csim'])} | {_fmt(s['view_ood_csim'])} | {_fmt(s['comp_ood_csim'])} |",
         "",
         "## 2. Per-Condition Breakdown (Pillar 1 + Pillar 3)",
         "",
@@ -629,11 +575,11 @@ def format_markdown_report(report: dict[str, Any]) -> str:
 
     is_cart = meta["action_space"] == "cartesian"
     if is_cart:
-        lines.append("| Condition | Group | c-Sim ↑ | Norm-L2 ↓ | Action R² ↑ | Retention ↑ | Dir-Cos ↑ | Pos MAE (mm) ↓ | Rot MAE (deg) ↓ | Grip MAE ↓ |")
+        lines.append("| Condition | Group | c-Sim ↑ | Norm-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ | Pos MSE ↓ | Rot MSE ↓ | Grip MSE ↓ |")
         lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
     else:
-        lines.append("| Condition | Group | c-Sim ↑ | Norm-L2 ↓ | Action R² ↑ | Retention ↑ | Dir-Cos ↑ | Joint MAE (deg) ↓ |")
-        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
+        lines.append("| Condition | Group | c-Sim ↑ | Norm-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ |")
+        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: |")
 
     for cond in meta["perturbations"]:
         c3 = p3["per_condition"].get(cond, {})
@@ -641,33 +587,33 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         grp = c3.get("group", "-")
         csim = _fmt(c1.get("centered_cosine_sim")) if cond != "baseline" else "-"
         nl2 = _fmt(c1.get("normalized_l2_dist")) if cond != "baseline" else "-"
-        r2_str = f"{_fmt(c3.get('r2'))} ± {_fmt(c3.get('r2_fold_std'), 3)}" if c3.get("r2") is not None else "-"
-        ret_str = _fmt(c3.get("retention"), pct=True) if cond != "baseline" else "100.0%"
+        mse_str = f"{_fmt(c3.get('mse_norm'))} ± {_fmt(c3.get('mse_norm_fold_std'), 3)}" if c3.get("mse_norm") is not None else "-"
+        gap_str = _fmt(c3.get("ood_mse_gap"), signed=True) if cond != "baseline" else "0.0000"
         dcos = _fmt(c3.get("dir_cosine"))
         if is_cart:
             lines.append(
-                f"| `{cond}` | {grp} | {csim} | {nl2} | {r2_str} | {ret_str} | {dcos} | "
-                f"{_fmt(c3.get('pos_mae_mm'), 2)} | {_fmt(c3.get('rot_mae_deg'), 2)} | {_fmt(c3.get('gripper_mae'), 4)} |"
+                f"| `{cond}` | {grp} | {csim} | {nl2} | {mse_str} | {gap_str} | {dcos} | "
+                f"{_fmt(c3.get('position_mse_norm'))} | {_fmt(c3.get('rotation_mse_norm'))} | {_fmt(c3.get('gripper_mse_norm'))} |"
             )
         else:
             lines.append(
-                f"| `{cond}` | {grp} | {csim} | {nl2} | {r2_str} | {ret_str} | {dcos} | {_fmt(c3.get('joint_mae_deg'), 2)} |"
+                f"| `{cond}` | {grp} | {csim} | {nl2} | {mse_str} | {gap_str} | {dcos} |"
             )
 
     lines.extend([
         "",
         "## 3. Per-Task Breakdown",
         "",
-        "| Task | ID R² ↑ | App-OOD R² ↑ | View-OOD R² ↑ | Comp-OOD R² ↑ | All-OOD Ret ↑ | All-OOD c-Sim ↑ |",
+        "| Task | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD ΔMSE ↓ | All-OOD c-Sim ↑ |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
     for task in meta["tasks"]:
         t3 = p3["per_task"].get(task, {})
         t1 = p1["per_task"].get(task, {})
         lines.append(
-            f"| `{task}` | {_fmt(t3.get('id_r2'))} | {_fmt(t3.get('app_ood_r2'))} | "
-            f"{_fmt(t3.get('view_ood_r2'))} | {_fmt(t3.get('comp_ood_r2'))} | "
-            f"{_fmt(t3.get('all_ood_retention'), pct=True)} | {_fmt(t1.get('centered_cosine_sim'))} |"
+            f"| `{task}` | {_fmt(t3.get('id_mse_norm'))} | {_fmt(t3.get('app_ood_mse_norm'))} | "
+            f"{_fmt(t3.get('view_ood_mse_norm'))} | {_fmt(t3.get('comp_ood_mse_norm'))} | "
+            f"{_fmt(t3.get('all_ood_mse_gap'), signed=True)} | {_fmt(t1.get('centered_cosine_sim'))} |"
         )
 
     if p3["per_phase"]:
@@ -675,14 +621,14 @@ def format_markdown_report(report: dict[str, Any]) -> str:
             "",
             "## 4. Primitive Phase Breakdown",
             "",
-            "| Phase | Samples | ID R² ↑ | OOD R² ↑ | Retention ↑ | OOD c-Sim ↑ |",
+            "| Phase | Samples | ID MSE ↓ | OOD MSE ↓ | ΔMSE ↓ | OOD c-Sim ↑ |",
             "| :--- | :---: | :---: | :---: | :---: | :---: |",
         ])
         for phase, ph3 in p3["per_phase"].items():
             ph1 = p1["per_phase"].get(phase, {})
             lines.append(
-                f"| `{phase}` | {ph3.get('num_samples', 0)} | {_fmt(ph3.get('id_r2'))} | "
-                f"{_fmt(ph3.get('r2'))} | {_fmt(ph3.get('retention'), pct=True)} | "
+                f"| `{phase}` | {ph3.get('num_samples', 0)} | {_fmt(ph3.get('id_mse_norm'))} | "
+                f"{_fmt(ph3.get('mse_norm'))} | {_fmt(ph3.get('ood_mse_gap'), signed=True)} | "
                 f"{_fmt(ph1.get('centered_cosine_sim'))} |"
             )
 
@@ -691,14 +637,14 @@ def format_markdown_report(report: dict[str, Any]) -> str:
             "",
             "## 5. Robustness vs. Head RGB Shift",
             "",
-            "| RGB Shift Bin (0-255 MAE) | Samples | OOD R² ↑ | Retention ↑ | OOD c-Sim ↑ |",
+            "| RGB Shift Bin (0-255 MAE) | Samples | OOD MSE ↓ | ΔMSE ↓ | OOD c-Sim ↑ |",
             "| :--- | :---: | :---: | :---: | :---: |",
         ])
         for label, b3 in p3["visual_diff_bins"].items():
             b1 = p1["visual_diff_bins"].get(label, {})
             lines.append(
-                f"| `{label}` | {b3.get('num_samples', 0)} | {_fmt(b3.get('r2'))} | "
-                f"{_fmt(b3.get('retention'), pct=True)} | {_fmt(b1.get('centered_cosine_sim'))} |"
+                f"| `{label}` | {b3.get('num_samples', 0)} | {_fmt(b3.get('mse_norm'))} | "
+                f"{_fmt(b3.get('ood_mse_gap'), signed=True)} | {_fmt(b1.get('centered_cosine_sim'))} |"
             )
 
     return "\n".join(lines) + "\n"

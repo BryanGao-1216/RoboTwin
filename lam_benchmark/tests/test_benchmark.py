@@ -225,22 +225,22 @@ class TestManifestAndMetrics(unittest.TestCase):
         self.assertEqual(rep_ideal["summary"]["probe"], "mlp_2layer")
         self.assertFalse(rep_ideal["summary"]["is_collapsed"])
         self.assertGreater(rep_ideal["summary"]["all_ood_csim"], 0.999)
-        self.assertGreater(rep_ideal["summary"]["id_action_r2"], 0.80)
-        self.assertGreater(rep_ideal["summary"]["all_ood_action_r2"], 0.80)
-        self.assertGreater(rep_ideal["summary"]["all_ood_retention"], 0.99)
+        self.assertLess(rep_ideal["summary"]["id_mse_norm"], 0.25)
+        self.assertLess(rep_ideal["summary"]["all_ood_mse_norm"], 0.25)
+        self.assertAlmostEqual(rep_ideal["summary"]["all_ood_mse_gap"], 0.0, places=4)
         self.assertEqual(rep_ideal["pillar1_invariance"]["groups"]["all_ood"]["token_match_rate"], 1.0)
+        # Ensure R2 and MAE keys are completely removed
+        base_stats = rep_ideal["pillar3_action_probe"]["per_condition"]["baseline"]
+        for removed_key in ("r2", "retention", "pos_mae_mm", "rot_mae_deg", "gripper_mae"):
+            self.assertNotIn(removed_key, base_stats)
 
-        # 2. Collapsed constant LAM: raw cosine == 1.0, but c-Sim == 0.0 and R^2 <= 0.0!
+        # 2. Collapsed constant LAM: raw cosine == 1.0, but c-Sim == 0.0 and mse_norm >= 0.95!
         z_const = np.ones((m.num_samples, 32), dtype=np.float32)
         rep_const = evaluate_latents(m, z_const, model_name="collapsed_lam")
         self.assertTrue(rep_const["summary"]["is_collapsed"])
         self.assertAlmostEqual(rep_const["pillar1_invariance"]["groups"]["all_ood"]["raw_cosine_sim"], 1.0, places=4)
         self.assertAlmostEqual(rep_const["summary"]["all_ood_csim"], 0.0, places=4)
-        self.assertLessEqual(rep_const["summary"]["id_action_r2"], 0.05)
-        self.assertLess(
-            rep_ideal["pillar3_action_probe"]["groups"]["all_ood"]["pos_mae_mm"],
-            0.4 * rep_const["pillar3_action_probe"]["groups"]["all_ood"]["pos_mae_mm"],
-        )
+        self.assertGreater(rep_const["summary"]["id_mse_norm"], 0.95)
 
         # 3. Visual-shortcut LAM: clean on baseline, corrupted on OOD perturbations
         z_short = z_ideal.copy()
@@ -252,9 +252,9 @@ class TestManifestAndMetrics(unittest.TestCase):
             mask = m.perturbation_idx == p_idx
             z_short[mask] += rng.normal(0.0, scale, size=z_short[mask].shape).astype(np.float32)
         rep_short = evaluate_latents(m, z_short, model_name="shortcut_lam")
-        self.assertGreater(rep_short["summary"]["id_action_r2"], 0.80)
-        self.assertLess(rep_short["summary"]["comp_ood_action_r2"], rep_short["summary"]["app_ood_action_r2"])
-        self.assertLess(rep_short["summary"]["all_ood_retention"], 0.85)
+        self.assertLess(rep_short["summary"]["id_mse_norm"], 0.25)
+        self.assertGreater(rep_short["summary"]["comp_ood_mse_norm"], rep_short["summary"]["app_ood_mse_norm"])
+        self.assertGreater(rep_short["summary"]["all_ood_mse_gap"], 0.25)
 
         # Markdown report generation sanity check
         md = format_markdown_report(rep_short)
@@ -313,7 +313,7 @@ class TestManifestAndMetrics(unittest.TestCase):
             self.assertEqual(report["summary"]["action_space"], "cartesian")
             self.assertEqual(report["summary"]["chunk_size"], 15)
             self.assertEqual(report["summary"]["probe"], "mlp_2layer")
-            self.assertGreater(report["summary"]["all_ood_action_r2"], 0.90)
+            self.assertLess(report["summary"]["all_ood_mse_norm"], 0.15)
             self.assertTrue((out_dir / "report.md").is_file())
 
     def test_adapter_dynamic_loading_and_output_normalization(self):

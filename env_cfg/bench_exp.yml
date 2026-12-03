@@ -1,6 +1,6 @@
 # Each task produces this many successful source trajectories and this many
 # episodes per listed condition. A baseline is always included for each source.
-episode_num: 3
+episode_num: 1
 gen_task:
   - place_object_scale
 # Each entry produces a separate version. background swaps table/wall textures,

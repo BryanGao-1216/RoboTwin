@@ -56,11 +56,18 @@ def load_pkl_file(pkl_path):
     return data
 
 
+GRIPPER_BINARIZE_THRESHOLD = 0.5
+
+
 def _ensure_2d(values):
     values = np.asarray(values, dtype=np.float32)
     if values.ndim == 1:
         values = values[:, None]
     return values
+
+
+def _binarize_gripper(values, threshold=GRIPPER_BINARIZE_THRESHOLD):
+    return (np.asarray(values, dtype=np.float32) >= threshold).astype(np.float32)
 
 
 def _to_4x4(values):
@@ -112,6 +119,8 @@ def create_xpolicylab_hdf5(data, hdf5_path, instructions, frequency):
             if source_name not in joints:
                 continue
             values = _ensure_2d(joints[source_name])
+            if "gripper" in source_name:
+                values = _binarize_gripper(values)
             state.create_dataset(target_name, data=values[:-1])
             action.create_dataset(target_name, data=values[1:])
 

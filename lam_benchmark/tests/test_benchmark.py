@@ -25,6 +25,7 @@ from lam_benchmark.dataset import EpisodeTableData  # noqa: E402
 from lam_benchmark.geometry import (  # noqa: E402
     compute_active_motion_mask,
     compute_cumulative_action,
+    gripper_delta_to_class,
     matrix_to_rotvec,
     relative_rotvec,
     rotvec_to_matrix,
@@ -178,6 +179,9 @@ class TestGeometry(unittest.TestCase):
         active = compute_active_motion_mask(cum)
         self.assertEqual(active.tolist(), [False, True])
 
+        cls = gripper_delta_to_class(np.array([[-1.0, 0.0], [0.0, 1.0], [-0.51, 0.51], [-0.49, 0.49]]))
+        np.testing.assert_array_equal(cls, np.array([[0, 1], [1, 2], [0, 2], [1, 1]]))
+
 
 class TestManifestAndMetrics(unittest.TestCase):
     def setUp(self):
@@ -243,11 +247,14 @@ class TestManifestAndMetrics(unittest.TestCase):
         self.assertLess(rep_ideal["summary"]["id_mse_norm"], 0.25)
         self.assertLess(rep_ideal["summary"]["all_ood_mse_norm"], 0.25)
         self.assertAlmostEqual(rep_ideal["summary"]["all_ood_mse_gap"], 0.0, places=4)
+        self.assertGreater(rep_ideal["summary"]["id_gripper_macro_f1"], 0.85)
+        self.assertGreater(rep_ideal["summary"]["all_ood_gripper_macro_f1"], 0.85)
         self.assertEqual(rep_ideal["pillar1_invariance"]["groups"]["all_ood"]["token_match_rate"], 1.0)
-        # Ensure R2, MAE, and c-Sim keys are removed
+        # Ensure R2, MAE, gripper_mse_norm, and c-Sim keys are removed
         base_stats = rep_ideal["pillar3_action_probe"]["per_condition"]["baseline"]
-        for removed_key in ("r2", "retention", "pos_mae_mm", "rot_mae_deg", "gripper_mae"):
+        for removed_key in ("r2", "retention", "pos_mae_mm", "rot_mae_deg", "gripper_mae", "gripper_mse_norm"):
             self.assertNotIn(removed_key, base_stats)
+        self.assertIn("gripper_macro_f1", base_stats)
         p1_bg = rep_ideal["pillar1_invariance"]["per_condition"]["background"]
         self.assertNotIn("centered_cosine_sim", p1_bg)
         self.assertIn("rel_l2", p1_bg)
@@ -258,6 +265,8 @@ class TestManifestAndMetrics(unittest.TestCase):
         self.assertTrue(rep_const["summary"]["is_collapsed"])
         self.assertIsNone(rep_const["summary"]["all_ood_rel_l2"])
         self.assertGreater(rep_const["summary"]["id_mse_norm"], 0.95)
+        # Majority-class collapse on 2+ classes yields low Macro-F1 (< 0.55)
+        self.assertLess(rep_const["summary"]["id_gripper_macro_f1"], 0.55)
 
         # 3. Visual-shortcut LAM: clean on baseline, corrupted on OOD perturbations
         z_short = z_ideal.copy()

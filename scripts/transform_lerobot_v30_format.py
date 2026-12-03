@@ -46,6 +46,25 @@ from XPolicyLab.utils.load_file import load_yaml
 from XPolicyLab.utils.process_data import get_robot_action_dim_info, get_robot_state_schema
 
 ENV_CFG_ROOT = PROJECT_ROOT / "env_cfg"
+GRIPPER_BINARIZE_THRESHOLD = 0.5
+
+
+def _binarize_gripper(values, threshold=GRIPPER_BINARIZE_THRESHOLD):
+    return (np.asarray(values, dtype=np.float32) >= threshold).astype(np.float32)
+
+
+def _binarize_joint_grippers(array, robot_action_dim_info):
+    arr = np.asarray(array, dtype=np.float32).copy()
+    offset = 0
+    for arm_dim, ee_dim in zip(
+        robot_action_dim_info["arm_dim"],
+        robot_action_dim_info["ee_dim"],
+        strict=True,
+    ):
+        offset += arm_dim
+        arr[:, offset : offset + ee_dim] = _binarize_gripper(arr[:, offset : offset + ee_dim])
+        offset += ee_dim
+    return arr
 
 
 def _load_env_metadata(env_cfg_type):
@@ -155,6 +174,8 @@ def _extract_cartesian_state_action(data, robot_action_dim_info, num_frames):
         current_rotation = Rotation.from_quat(current_pose[:, [4, 5, 6, 3]])
         target_rotation = Rotation.from_quat(target_pose[:, [4, 5, 6, 3]])
         delta_rotation = target_rotation * current_rotation.inv()
+        current_gripper = _binarize_gripper(current_gripper)
+        target_gripper = _binarize_gripper(target_gripper)
         state_parts.extend((current_pose[:, :3], current_rotation.as_rotvec(), current_gripper))
         action_parts.extend(
             (target_pose[:, :3] - current_pose[:, :3], delta_rotation.as_rotvec(), target_gripper)
@@ -282,8 +303,8 @@ def convert_one(
         data_version=data_version,
     )
 
-    joint_state = _extract_qpos(data)
-    joint_action = _extract_action(data)
+    joint_state = _binarize_joint_grippers(_extract_qpos(data), robot_action_dim_info)
+    joint_action = _binarize_joint_grippers(_extract_action(data), robot_action_dim_info)
 
     if joint_state.shape != joint_action.shape:
         raise ValueError(

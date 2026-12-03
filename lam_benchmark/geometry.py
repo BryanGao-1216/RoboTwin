@@ -18,11 +18,22 @@ ARM_SLICES = (
     (slice(0, 3), slice(3, 6), slice(6, 7)),
     (slice(7, 10), slice(10, 13), slice(13, 14)),
 )
-COMPONENT_INDICES = {
-    "position": [0, 1, 2, 7, 8, 9],
-    "rotation": [3, 4, 5, 10, 11, 12],
-    "gripper": [6, 13],
+POSE_INDICES = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
+GRIPPER_INDICES = [6, 13]
+# Component indices within the 12D continuous pose vector [left_dp, left_drot, right_dp, right_drot]
+POSE_COMPONENT_INDICES = {
+    "position": [0, 1, 2, 6, 7, 8],
+    "rotation": [3, 4, 5, 9, 10, 11],
 }
+
+
+def gripper_delta_to_class(dgrip: np.ndarray) -> np.ndarray:
+    """Map gripper delta in [-1, 1] to 3 discrete classes: 0=close (<-0.5), 1=hold, 2=open (>0.5)."""
+    arr = np.asarray(dgrip, dtype=np.float64)
+    cls = np.ones(arr.shape, dtype=np.int64)
+    cls[arr < -0.5] = 0
+    cls[arr > 0.5] = 2
+    return cls
 
 
 def rotvec_to_matrix(rotvec: np.ndarray) -> np.ndarray:

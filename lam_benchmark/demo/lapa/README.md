@@ -12,7 +12,7 @@ Self-contained demo for evaluating the official LAPA Latent Action Quantization 
 
 ```bash
 LAPA_CKPT=/path/to/laq_openx.pt \
-DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
+DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
 bash lam_benchmark/demo/lapa/run.sh
 ```
 
@@ -20,7 +20,7 @@ To also inspect pre-quantization continuous latents (`z_e`) before NSVQ discreti
 
 ```bash
 LAPA_CKPT=/path/to/laq_openx.pt \
-DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
+DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
 REPRESENTATION=pre_quant \
 bash lam_benchmark/demo/lapa/run.sh
 ```

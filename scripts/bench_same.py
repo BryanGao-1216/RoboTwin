@@ -16,10 +16,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "env_cfg/bench_same.yml"
 SUBSETS = ("exact_replay", "similar_object")
-CONDITIONS = ("background", "lighting", "camera_static", "appearance", "robot", "layout")
+CONDITIONS = ("background", "lighting", "appearance", "robot", "layout")
 DEFAULT_COMPOSITES = {
     "combined": ("background", "lighting", "appearance", "robot", "layout"),
-    "combined_cam": ("background", "lighting", "camera_static", "appearance", "robot", "layout"),
 }
 MATERIAL_CONDITIONS = {"background", "appearance", "robot"}
 MATERIAL_RENDER_VERSION = 3

@@ -24,10 +24,6 @@ DEFAULT_VISUAL_OPTIONS = {
     "appearance_mode": "auto",  # "auto", "tint", or "texture"
     "preserve_color_semantics": True,
     "lighting_move_lights": True,
-    "camera_yaw_deg": [18.0, 32.0],
-    "camera_pitch_deg": [-5.0, 5.0],
-    "camera_distance_scale": [0.93, 1.07],
-    "camera_visibility_margin": 0.04,
 }
 
 
@@ -38,9 +34,6 @@ class NoLayoutSpace(Exception):
 def resolve_visual_options(overrides=None):
     options = dict(DEFAULT_VISUAL_OPTIONS)
     options["layout_objects"] = list(DEFAULT_VISUAL_OPTIONS["layout_objects"])
-    options["camera_yaw_deg"] = list(DEFAULT_VISUAL_OPTIONS["camera_yaw_deg"])
-    options["camera_pitch_deg"] = list(DEFAULT_VISUAL_OPTIONS["camera_pitch_deg"])
-    options["camera_distance_scale"] = list(DEFAULT_VISUAL_OPTIONS["camera_distance_scale"])
     if not overrides:
         return options
     for key, value in overrides.items():
@@ -369,89 +362,6 @@ def _appearance(task, rng, stack, robot_skin, options):
     }
 
 
-def _camera_visibility_ratio(task, head, object_bodies, poses, candidate_pose, margin):
-    if not object_bodies or len(poses) == 0:
-        return 1.0
-    sample_indices = np.linspace(0, max(len(poses) - 2, 0), min(5, max(len(poses) - 1, 1)), dtype=int)
-    visible, total = 0, 0
-    for idx in sample_indices:
-        task.scene.unpack_poses(poses[int(idx)].tobytes())
-        head.entity.set_pose(candidate_pose)
-        task.scene.update_render()
-        projection = head.get_intrinsic_matrix() @ head.get_extrinsic_matrix()[:3]
-        for body in object_bodies:
-            aabb = body.get_global_aabb_fast()
-            center = 0.5 * (np.asarray(aabb[0], dtype=np.float64) + np.asarray(aabb[1], dtype=np.float64))
-            u, v, z = projection @ np.r_[center, 1.0]
-            total += 1
-            if z > 0:
-                nx = u / (z * head.width)
-                ny = v / (z * head.height)
-                if margin < nx < (1.0 - margin) and margin < ny < (1.0 - margin):
-                    visible += 1
-    return float(visible / total) if total else 1.0
-
-
-def _camera(task, rng, poses, stack, options):
-    cameras = task.cameras
-    head = cameras.static_camera_list[cameras.static_camera_name.index("head_camera")]
-    original_pose = head.entity.get_pose()
-    stack.callback(head.entity.set_pose, original_pose)
-
-    _, objects = _scene_entities(task)
-    object_bodies = [b for b in task.scene.render_system.render_bodies
-                     if b.entity in objects and b.render_shapes]
-
-    yaw_lo, yaw_hi = options["camera_yaw_deg"]
-    pitch_lo, pitch_hi = options["camera_pitch_deg"]
-    dist_lo, dist_hi = options["camera_distance_scale"]
-    margin = float(options["camera_visibility_margin"])
-
-    pivot = np.array([*task.table_xy_bias, 0.84 + task.table_z_bias], dtype=np.float64)
-    base_matrix = original_pose.to_transformation_matrix().copy()
-
-    best = None
-    for attempt in range(16):
-        yaw = float(rng.choice([-1, 1]) * rng.uniform(yaw_lo, yaw_hi))
-        pitch = float(rng.uniform(pitch_lo, pitch_hi))
-        dist_scale = float(rng.uniform(dist_lo, dist_hi))
-
-        rot_yaw = _rotation_matrix_axis_angle([0, 0, 1], np.deg2rad(yaw))
-        matrix = base_matrix.copy()
-        matrix[:3, 3] = pivot + dist_scale * (rot_yaw @ (matrix[:3, 3] - pivot))
-        matrix[:3, :3] = rot_yaw @ matrix[:3, :3]
-        # Pitch around camera's local left axis (+Y in SAPIEN camera frame).
-        left_axis = matrix[:3, 1]
-        rot_pitch = _rotation_matrix_axis_angle(left_axis, np.deg2rad(pitch))
-        matrix[:3, 3] = pivot + rot_pitch @ (matrix[:3, 3] - pivot)
-        matrix[:3, :3] = rot_pitch @ matrix[:3, :3]
-
-        pose = sapien.Pose(matrix)
-        ratio = _camera_visibility_ratio(task, head, object_bodies, poses, pose, margin)
-        candidate = (ratio, yaw, pitch, dist_scale, matrix, pose, attempt + 1)
-        if best is None or ratio > best[0]:
-            best = candidate
-        if ratio >= 1.0:
-            break
-
-    ratio, yaw, pitch, dist_scale, matrix, pose, attempts = best
-    # Restore poses[0] and original pose cleanly after visibility probing.
-    if len(poses) > 0:
-        task.scene.unpack_poses(poses[0].tobytes())
-    head.entity.set_pose(original_pose)
-    task.scene.update_render()
-
-    params = {
-        "yaw_degrees": yaw,
-        "pitch_degrees": pitch,
-        "distance_scale": dist_scale,
-        "visibility_ratio": ratio,
-        "visibility_attempts": attempts,
-        "camera_to_world_sapien": matrix.tolist(),
-    }
-    return params, lambda: head.entity.set_pose(pose)
-
-
 def _excluded_distractors(task, task_object_names):
     excluded = set(task_object_names)
     excluded.update(TASK_EXCLUDED_DISTRACTORS.get(getattr(task, "task_name", ""), ()))
@@ -460,7 +370,7 @@ def _excluded_distractors(task, task_object_names):
     return excluded
 
 
-def _layout(task, rng, poses, stack, options, *, set_camera=None):
+def _layout(task, rng, poses, stack, options):
     robot, objects = _scene_entities(task)
     protected_entities = robot | objects
     protected = [b for b in task.scene.render_system.render_bodies
@@ -468,8 +378,6 @@ def _layout(task, rng, poses, stack, options, *, set_camera=None):
     head = task.cameras.static_camera_list[cameras_index(task.cameras, "head_camera")]
     if len(poses) > 0:
         task.scene.unpack_poses(poses[0].tobytes())
-    if set_camera is not None:
-        set_camera()
     task.scene.update_render()
     projection = head.get_intrinsic_matrix() @ head.get_extrinsic_matrix()[:3]
     bounds = []
@@ -547,17 +455,15 @@ def _derive_seed(base_seed, component):
     return int.from_bytes(hashlib.sha256(payload).digest()[:8], "big")
 
 
-def _apply_atomic(task, component, rng, poses, stack, options, *, set_camera=None):
+def _apply_atomic(task, component, rng, poses, stack, options):
     if component == "background":
         return _background(task, rng, stack, options), None
     if component == "lighting":
         return _lighting(task, rng, stack, options), None
-    if component == "camera_static":
-        return _camera(task, rng, poses, stack, options)
     if component in ("appearance", "robot"):
         return _appearance(task, rng, stack, component == "robot", options), None
     if component == "layout":
-        return _layout(task, rng, poses, stack, options, set_camera=set_camera), None
+        return _layout(task, rng, poses, stack, options), None
     raise ValueError(f"Unknown condition component: {component}")
 
 
@@ -569,37 +475,25 @@ def render_condition(task, condition, visual_seed, poses, *, components=None, vi
     else:
         components = tuple(components)
 
-    # Order camera_static before layout so distractors are checked against the
-    # active (possibly rotated) head camera frustum.
-    ordered = sorted(components, key=lambda name: (0 if name == "camera_static" else 1, components.index(name)))
-
     with ExitStack() as stack:
-        if not ordered:
+        if not components:
             yield {}, None
             return
 
-        if len(ordered) == 1:
+        if len(components) == 1:
             rng = np.random.default_rng(visual_seed)
-            params, per_frame = _apply_atomic(task, ordered[0], rng, poses, stack, options)
+            params, per_frame = _apply_atomic(task, components[0], rng, poses, stack, options)
             yield params, per_frame
             return
 
-        per_frame_hooks = []
         component_params = {}
         target_ids = set()
-        active_camera_hook = None
-        for component in ordered:
+        for component in components:
             comp_rng = np.random.default_rng(_derive_seed(visual_seed, component))
-            c_params, hook = _apply_atomic(
-                task, component, comp_rng, poses, stack, options, set_camera=active_camera_hook,
-            )
+            c_params, _ = _apply_atomic(task, component, comp_rng, poses, stack, options)
             component_params[component] = c_params
             if "target_entity_ids" in c_params:
                 target_ids.update(c_params["target_entity_ids"])
-            if hook is not None:
-                per_frame_hooks.append(hook)
-                if component == "camera_static":
-                    active_camera_hook = hook
 
         params = {
             "components": list(components),
@@ -607,13 +501,4 @@ def render_condition(task, condition, visual_seed, poses, *, components=None, vi
         }
         if target_ids:
             params["target_entity_ids"] = sorted(target_ids)
-
-        if not per_frame_hooks:
-            per_frame = None
-        elif len(per_frame_hooks) == 1:
-            per_frame = per_frame_hooks[0]
-        else:
-            def per_frame():
-                for hook in per_frame_hooks:
-                    hook()
-        yield params, per_frame
+        yield params, None

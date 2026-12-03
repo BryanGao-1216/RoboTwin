@@ -13,7 +13,7 @@ Self-contained demo for evaluating the official UniVLA Stage-2 task-centric LAM 
 
 ```bash
 UNIVLA_CKPT=/path/to/lam-stage-2.ckpt \
-DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
+DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
 bash lam_benchmark/demo/univla/run.sh
 ```
 
@@ -21,7 +21,7 @@ To compare against pre-quantization (`pre_quant`) or the task-irrelevant branch 
 
 ```bash
 UNIVLA_CKPT=/path/to/lam-stage-2.ckpt \
-DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
+DATASET_ROOT=/home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
 REPRESENTATION=pre_quant \
 bash lam_benchmark/demo/univla/run.sh
 ```

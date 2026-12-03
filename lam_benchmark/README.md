@@ -8,6 +8,7 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
 
 | Setting | Fixed Value |
 | :--- | :--- |
+| Embodiment (`EMBODIMENT`) | Dual-arm Piper (`piper_piper`, `[piper, piper, 0.6]`) |
 | Chunk horizon (`CHUNK_SIZE`) | `15` frames ($1.0\text{s}$ @ 15 fps) |
 | Sampling stride (`SAMPLE_STRIDE`) | `5` frames |
 | Target space (`ACTION_SPACE`) | Cartesian cumulative change (`14D` dual-arm): $p_{t+15}-p_t$, exact $\mathrm{SO}(3)$ $\log(R_{t+15}R_t^\top)$, $g_{t+15}-g_t$ |
@@ -22,7 +23,7 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
      $$\text{Rel-L2} = \sqrt{\frac{\mathbb{E}[\|Z_{\text{OOD}} - Z_{\text{ID}}\|_2^2]}{\mathbb{E}[\|Z_{\text{ID}} - \mu_{\text{ID}}\|_2^2]}}$$
    - Captures both directional and magnitude drift (`0.0` = exact visual invariance, `1.0` = collapse to mean, $\approx\sqrt{2}$ = unrelated random action), avoids per-sample mean-proximity blowup, and includes collapse diagnostics (`effective_rank`, `is_collapsed`) plus optional VQ `token_match_rate` / `sequence_exact_match`.
 2. **Pillar 3 — Zero-Shot OOD Cumulative Action Probe**:
-   - Trains the fixed 2-layer MLP **strictly on `baseline` training folds**, then evaluates zero-shot on held-out `baseline` (ID) and all OOD perturbations (`App-OOD`, `View-OOD`, `Comp-OOD`).
+   - Trains the fixed 2-layer MLP **strictly on `baseline` training folds**, then evaluates zero-shot on held-out `baseline` (ID) and all pure-visual OOD perturbations (`App-OOD`: `background`, `lighting`, `appearance`, `robot`, `layout`; `Comp-OOD`: `combined`). Legacy camera-viewpoint records (`camera_static`, `combined_cam`), if present in an older dataset, are automatically excluded during `build-manifest`.
    - Primary metric: standardized MSE **`mse_norm` ↓** (`0.0` = exact prediction, `1.0` = mean-prediction baseline), together with **`ood_mse_gap` ($\Delta\text{MSE} = \text{MSE}_{\text{OOD}} - \text{MSE}_{\text{ID}}$ ↓)**, `Dir-Cos`, component MSEs (`position`, `rotation`, `gripper`), plus breakdowns by condition, task, primitive phase, and head RGB shift.
 
 ---
@@ -33,8 +34,8 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
 
 ```bash
 python -m lam_benchmark.evaluate build-manifest \
-  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
-  --out-dir lam_benchmark/manifests/bench_same_v1
+  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
+  --out-dir lam_benchmark/manifests/bench_same_piper_v1
 ```
 
 ### 2. Extract features from your LAM (two ways)
@@ -62,8 +63,8 @@ class MyLAMAdapter(BaseLAMAdapter):
 
 ```bash
 python -m lam_benchmark.evaluate extract \
-  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
-  --manifest-dir lam_benchmark/manifests/bench_same_v1 \
+  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
+  --manifest-dir lam_benchmark/manifests/bench_same_piper_v1 \
   --adapter my_lam_adapter.py:MyLAMAdapter \
   --adapter-kwargs '{"ckpt_path": "/path/to/ckpt.pt"}' \
   --out lam_benchmark/cache/my_lam_v1.npz
@@ -77,7 +78,7 @@ Load `manifest.npz` (`start_global_index`, `end_global_index`, `episode_index`, 
 
 ```bash
 python -m lam_benchmark.evaluate score \
-  --manifest-dir lam_benchmark/manifests/bench_same_v1 \
+  --manifest-dir lam_benchmark/manifests/bench_same_piper_v1 \
   --features lam_benchmark/cache/my_lam_v1.npz \
   --out-dir lam_benchmark/results/my_lam_v1
 ```

@@ -42,7 +42,7 @@ object_swaps:
         model_id: 15
 seed: 0
 fps: 15
-embodiment: [aloha-agilex]
+embodiment: [piper, piper, 0.6]
 camera:
   head_camera_type: D435
   wrist_camera_type: D435

@@ -14,6 +14,8 @@ eval_video/
 *.log
 doc/
 vendor/
+manifests/
+results/
 
 # eval result
 eval_result/

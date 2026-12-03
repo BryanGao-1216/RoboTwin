@@ -46,9 +46,14 @@ STATE_NAMES_14D = [
 JOINT_NAMES_14D = [f"left_joint_{i}" for i in range(7)] + [f"right_joint_{i}" for i in range(7)]
 
 
-def _make_synthetic_dataset(n_tasks: int = 2, sources_per_task: int = 10, frames_per_ep: int = 90):
+def _make_synthetic_dataset(
+    n_tasks: int = 2,
+    sources_per_task: int = 10,
+    frames_per_ep: int = 90,
+    embodiment: str = "piper_piper",
+):
     rng = np.random.default_rng(123)
-    perts = ["baseline", "background", "lighting", "camera_static", "combined"]
+    perts = ["baseline", "background", "lighting", "appearance", "camera_static", "combined", "combined_cam"]
     tasks = [f"task_{i}" for i in range(n_tasks)]
 
     pairing = []
@@ -58,11 +63,10 @@ def _make_synthetic_dataset(n_tasks: int = 2, sources_per_task: int = 10, frames
 
     for t_name in tasks:
         for s_i in range(sources_per_task):
-            source_id = f"bench_same/{t_name}/aloha_agilex/data/episode_{s_i:07d}"
+            source_id = f"bench_same/{t_name}/{embodiment}/data/episode_{s_i:07d}"
             # Smooth random dual-arm trajectory with an initial idle segment (first 25% frames)
             t = np.linspace(0.0, 1.0, frames_per_ep)
             states = np.zeros((frames_per_ep, 14), dtype=np.float32)
-            joints = np.zeros((frames_per_ep, 14), dtype=np.float32)
 
             dir_l1 = rng.uniform(-0.15, 0.15, size=3)
             dir_l2 = rng.uniform(-0.15, 0.15, size=3)
@@ -82,7 +86,6 @@ def _make_synthetic_dataset(n_tasks: int = 2, sources_per_task: int = 10, frames
             states[:, 7:10] = active_t[:, None] * dir_r1[None, :] + s1 * dir_r2[None, :]
             states[:, 10:13] = active_t[:, None] * rot_r1[None, :] + s2 * rot_r2[None, :]
             states[:, 13] = np.where(active_t > rng.uniform(0.3, 0.7), 0.0, 1.0)
-            joints = states * 1.5
 
             base_ep_idx = ep_idx
             mid = frames_per_ep // 2
@@ -91,9 +94,13 @@ def _make_synthetic_dataset(n_tasks: int = 2, sources_per_task: int = 10, frames
                 {"index": 1, "arms": ["left"], "actions": ["left:move", "left:close"], "start_frame": mid, "end_frame": frames_per_ep - 1},
             ]
             for p_name in perts:
-                vdiff_mae = {"baseline": 0.0, "lighting": 12.0, "background": 28.0, "camera_static": 45.0, "combined": 60.0}[p_name]
+                vdiff_mae = {
+                    "baseline": 0.0, "lighting": 12.0, "background": 28.0,
+                    "appearance": 35.0, "camera_static": 45.0, "combined": 60.0, "combined_cam": 70.0,
+                }[p_name]
                 pairing.append({
                     "subset": "exact_replay",
+                    "embodiment": embodiment,
                     "episode_index": ep_idx,
                     "baseline_episode_index": base_ep_idx,
                     "source_episode_id": source_id,
@@ -113,7 +120,6 @@ def _make_synthetic_dataset(n_tasks: int = 2, sources_per_task: int = 10, frames
                     global_indices=gl,
                     frame_indices=fr,
                     states=states.copy(),
-                    joint_states=joints.copy(),
                     task_index=0,
                 )
                 global_cursor += frames_per_ep
@@ -162,14 +168,14 @@ class TestGeometry(unittest.TestCase):
 
         starts = np.array([0, 4])
         ends = np.array([4, 9])
-        cum, names = compute_cumulative_action(states, starts, ends, action_space="cartesian", state_names=STATE_NAMES_14D)
-        self.assertEqual(len(names), 14)
+        cum = compute_cumulative_action(states, starts, ends)
+        self.assertEqual(cum.shape, (2, 14))
         np.testing.assert_allclose(cum[0], np.zeros(14), atol=1e-6)
         np.testing.assert_allclose(cum[1, 0], 0.10, atol=1e-5)
         np.testing.assert_allclose(cum[1, 5], 0.50, atol=1e-5)
         np.testing.assert_allclose(cum[1, 6], -1.0, atol=1e-5)
 
-        active = compute_active_motion_mask(cum, action_space="cartesian", state_names=STATE_NAMES_14D)
+        active = compute_active_motion_mask(cum)
         self.assertEqual(active.tolist(), [False, True])
 
 
@@ -178,16 +184,28 @@ class TestManifestAndMetrics(unittest.TestCase):
         self.pairing, self.episodes = _make_synthetic_dataset(n_tasks=2, sources_per_task=10, frames_per_ep=90)
 
     def test_manifest_stratification_pairing_and_reload(self):
+        # Non-piper embodiment must be strictly rejected
+        bad_pairing, bad_episodes = _make_synthetic_dataset(n_tasks=1, sources_per_task=5, embodiment="aloha_agilex")
+        with self.assertRaises(ValueError):
+            build_manifest_from_tables(bad_pairing, bad_episodes)
+
         with tempfile.TemporaryDirectory() as tmp:
             m = build_manifest_from_tables(
                 self.pairing, self.episodes,
-                state_names=STATE_NAMES_14D,
                 out_dir=tmp,
             )
+            self.assertEqual(m.meta["embodiment"], "piper_piper")
             self.assertEqual(m.meta["chunk_size"], 15)
             self.assertEqual(m.meta["sample_stride"], 5)
             self.assertEqual(m.meta["action_space"], "cartesian")
             self.assertEqual(m.meta["n_folds"], 5)
+            # Legacy camera_static / combined_cam records must be automatically excluded
+            self.assertNotIn("camera_static", m.meta["perturbations"])
+            self.assertNotIn("combined_cam", m.meta["perturbations"])
+            self.assertEqual(
+                set(m.meta["perturbations"]),
+                {"baseline", "background", "lighting", "appearance", "combined"},
+            )
             # Idle frames (0..5) should be filtered -> active_chunk_ratio < 1.0
             self.assertLess(m.meta["active_chunk_ratio"], 1.0)
             self.assertGreater(m.num_samples, 0)
@@ -208,10 +226,7 @@ class TestManifestAndMetrics(unittest.TestCase):
             np.testing.assert_allclose(reloaded.cumulative_action, m.cumulative_action)
 
     def test_pillar1_and_pillar3_ideal_shortcut_and_collapsed_models(self):
-        m = build_manifest_from_tables(
-            self.pairing, self.episodes,
-            state_names=STATE_NAMES_14D,
-        )
+        m = build_manifest_from_tables(self.pairing, self.episodes)
         rng = np.random.default_rng(7)
         Y = m.cumulative_action  # (N, 14)
         Y_norm = (Y - Y.mean(axis=0)) / np.maximum(Y.std(axis=0), 1e-6)
@@ -250,7 +265,7 @@ class TestManifestAndMetrics(unittest.TestCase):
         for p_idx, p_name in enumerate(perts):
             if p_name == "baseline":
                 continue
-            scale = {"lighting": 0.4, "background": 0.9, "camera_static": 1.6, "combined": 2.5}[p_name]
+            scale = {"lighting": 0.4, "background": 0.9, "appearance": 1.2, "combined": 2.5}[p_name]
             mask = m.perturbation_idx == p_idx
             z_short[mask] += rng.normal(0.0, scale, size=z_short[mask].shape).astype(np.float32)
         rep_short = evaluate_latents(m, z_short, model_name="shortcut_lam")
@@ -272,7 +287,6 @@ class TestManifestAndMetrics(unittest.TestCase):
             manifest_dir = tmp_path / "manifest"
             m = build_manifest_from_tables(
                 self.pairing, self.episodes,
-                state_names=STATE_NAMES_14D,
                 out_dir=manifest_dir,
             )
             rng = np.random.default_rng(11)
@@ -313,6 +327,7 @@ class TestManifestAndMetrics(unittest.TestCase):
             self.assertIn("frozen_proto_lam", proc.stdout)
             report = json.loads((out_dir / "report.json").read_text(encoding="utf-8"))
             self.assertEqual(report["summary"]["protocol_version"], "1.0")
+            self.assertEqual(report["summary"]["embodiment"], "piper_piper")
             self.assertEqual(report["summary"]["action_space"], "cartesian")
             self.assertEqual(report["summary"]["chunk_size"], 15)
             self.assertEqual(report["summary"]["probe"], "mlp_2layer")

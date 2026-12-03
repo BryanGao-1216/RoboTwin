@@ -1,4 +1,4 @@
-"""Deterministic manifest builder: 5-fold source splits + cumulative chunk targets."""
+"""Deterministic manifest builder: dual-arm Piper 5-fold splits + cumulative chunk targets."""
 from __future__ import annotations
 
 import hashlib
@@ -13,13 +13,13 @@ from .dataset import EpisodeTableData, LeRobotBenchmarkDataset
 from .geometry import compute_active_motion_mask, compute_cumulative_action
 from .protocol import (
     ACTION_SPACE,
+    CARTESIAN_STATE_NAMES,
     CHUNK_SIZE,
+    CUMULATIVE_ACTION_NAMES,
+    EMBODIMENT,
     FILTER_INACTIVE,
-    GRIPPER_THRESH,
     N_FOLDS,
-    POS_THRESH_M,
     PROTOCOL_VERSION,
-    ROT_THRESH_RAD,
     SAMPLE_STRIDE,
     SPLIT_SEED,
     protocol_dict,
@@ -27,8 +27,8 @@ from .protocol import (
 
 
 APP_OOD_CONDITIONS = frozenset({"background", "lighting", "appearance", "robot", "layout"})
-VIEW_OOD_CONDITIONS = frozenset({"camera_static"})
-COMP_OOD_CONDITIONS = frozenset({"combined", "combined_cam"})
+COMP_OOD_CONDITIONS = frozenset({"combined"})
+EXCLUDED_VIEW_CONDITIONS = frozenset({"camera_static", "combined_cam"})
 
 
 def condition_group(perturbation: str) -> str:
@@ -36,11 +36,17 @@ def condition_group(perturbation: str) -> str:
         return "baseline"
     if perturbation in APP_OOD_CONDITIONS:
         return "app_ood"
-    if perturbation in VIEW_OOD_CONDITIONS:
-        return "view_ood"
     if perturbation in COMP_OOD_CONDITIONS:
         return "comp_ood"
     return "other_ood"
+
+
+def _is_excluded_view_record(record: dict[str, Any]) -> bool:
+    pert = str(record.get("perturbation", ""))
+    if pert in EXCLUDED_VIEW_CONDITIONS:
+        return True
+    comps = record.get("condition_components") or ()
+    return "camera_static" in comps
 
 
 def _classify_primitive_phase(primitive_segments: list[dict[str, Any]], start_frame: int, end_frame: int) -> str:
@@ -77,8 +83,6 @@ def _assign_stratified_folds(
     seed: int,
 ) -> dict[str, int]:
     """Deterministically assign each unique source_episode_id to a fold, stratified by task."""
-    if n_folds < 2:
-        raise ValueError(f"n_folds must be >= 2, got {n_folds}")
     rng = np.random.default_rng(seed)
     by_task: dict[str, list[str]] = {}
     for source_id, task in sorted(set(source_rows)):
@@ -120,7 +124,7 @@ class BenchmarkManifest:
     end_frame: np.ndarray               # (N,) int64
     start_global_index: np.ndarray      # (N,) int64
     end_global_index: np.ndarray        # (N,) int64
-    cumulative_action: np.ndarray       # (N, D_a) float32
+    cumulative_action: np.ndarray       # (N, 14) float32
     head_mean_abs_rgb_diff: np.ndarray  # (N,) float32
     head_psnr_db: np.ndarray            # (N,) float32
 
@@ -147,33 +151,31 @@ def build_manifest_from_tables(
     pairing: list[dict[str, Any]],
     episodes: dict[int, EpisodeTableData],
     *,
-    state_names: list[str] | None,
     instructions_by_episode: dict[int, str] | None = None,
     fps: int = 15,
     out_dir: str | Path | None = None,
 ) -> BenchmarkManifest:
-    """Build deterministic paired chunk manifest under the frozen benchmark protocol."""
-    chunk_size = CHUNK_SIZE
-    sample_stride = SAMPLE_STRIDE
-    action_space = ACTION_SPACE
-    n_folds = N_FOLDS
-    split_seed = SPLIT_SEED
-    filter_inactive = FILTER_INACTIVE
-    pos_thresh_m = POS_THRESH_M
-    rot_thresh_rad = ROT_THRESH_RAD
-    gripper_thresh = GRIPPER_THRESH
-
-    # Only exact_replay episodes are paired 1-to-1 frame-by-frame.
-    exact_records = [r for r in pairing if r.get("subset", "exact_replay") == "exact_replay"]
+    """Build deterministic paired chunk manifest strictly for dual-arm Piper."""
+    exact_records = [
+        r for r in pairing
+        if r.get("subset", "exact_replay") == "exact_replay" and not _is_excluded_view_record(r)
+    ]
     if not exact_records:
-        raise ValueError("No exact_replay records found in pairing metadata")
+        raise ValueError("No exact_replay visual-perturbation records found in pairing metadata")
+
+    # Enforce fixed dual-arm Piper embodiment only
+    embodiments = sorted({str(r.get("embodiment", "")) for r in exact_records})
+    if embodiments != [EMBODIMENT]:
+        raise ValueError(
+            f"This benchmark strictly supports embodiment '{EMBODIMENT}', got {embodiments}"
+        )
 
     records_by_source: dict[str, list[dict[str, Any]]] = {}
     for rec in exact_records:
         records_by_source.setdefault(str(rec["source_episode_id"]), []).append(rec)
 
     source_pairs = [(sid, str(recs[0]["task"])) for sid, recs in records_by_source.items()]
-    fold_of_source = _assign_stratified_folds(source_pairs, n_folds=n_folds, seed=split_seed)
+    fold_of_source = _assign_stratified_folds(source_pairs, n_folds=N_FOLDS, seed=SPLIT_SEED)
 
     source_ids_vocab = sorted(records_by_source.keys())
     source_id_to_idx = {s: i for i, s in enumerate(source_ids_vocab)}
@@ -202,8 +204,6 @@ def build_manifest_from_tables(
 
     total_candidate_chunks = 0
     total_active_chunks = 0
-    action_dim_names: list[str] | None = None
-    active_state_names = state_names
 
     for source_id in source_ids_vocab:
         group_recs = sorted(
@@ -217,34 +217,19 @@ def build_manifest_from_tables(
         base_ep_idx = int(baseline_rec["episode_index"])
         base_table = episodes[base_ep_idx]
         base_states = base_table.states
-        if base_states is None:
-            raise ValueError(f"Missing '{action_space}' states in episode {base_ep_idx}")
 
         num_frames = len(base_states)
-        if num_frames <= chunk_size:
+        if num_frames <= CHUNK_SIZE:
             continue
 
-        starts = np.arange(0, num_frames - chunk_size, sample_stride, dtype=np.int64)
-        ends = starts + chunk_size
+        starts = np.arange(0, num_frames - CHUNK_SIZE, SAMPLE_STRIDE, dtype=np.int64)
+        ends = starts + CHUNK_SIZE
         total_candidate_chunks += len(starts)
 
-        cum_actions, dim_names = compute_cumulative_action(
-            base_states, starts, ends,
-            action_space=action_space,
-            state_names=active_state_names,
-        )
-        if action_dim_names is None:
-            action_dim_names = dim_names
+        cum_actions = compute_cumulative_action(base_states, starts, ends)
 
-        if filter_inactive:
-            mask = compute_active_motion_mask(
-                cum_actions,
-                action_space=action_space,
-                state_names=active_state_names,
-                pos_thresh_m=pos_thresh_m,
-                rot_thresh_rad=rot_thresh_rad,
-                gripper_thresh=gripper_thresh,
-            )
+        if FILTER_INACTIVE:
+            mask = compute_active_motion_mask(cum_actions)
             starts = starts[mask]
             ends = ends[mask]
             cum_actions = cum_actions[mask]
@@ -328,15 +313,16 @@ def build_manifest_from_tables(
     meta_core = {
         "protocol_version": PROTOCOL_VERSION,
         "protocol": protocol_dict(),
+        "embodiment": EMBODIMENT,
         "fps": int(fps),
-        "chunk_size": int(chunk_size),
-        "sample_stride": int(sample_stride),
-        "action_space": action_space,
-        "action_dim_names": action_dim_names or [],
-        "state_names": active_state_names,
-        "n_folds": int(n_folds),
-        "split_seed": int(split_seed),
-        "filter_inactive": bool(filter_inactive),
+        "chunk_size": CHUNK_SIZE,
+        "sample_stride": SAMPLE_STRIDE,
+        "action_space": ACTION_SPACE,
+        "action_dim_names": list(CUMULATIVE_ACTION_NAMES),
+        "state_names": list(CARTESIAN_STATE_NAMES),
+        "n_folds": N_FOLDS,
+        "split_seed": SPLIT_SEED,
+        "filter_inactive": FILTER_INACTIVE,
         "source_ids": source_ids_vocab,
         "tasks": tasks_vocab,
         "perturbations": perts_vocab,
@@ -362,7 +348,7 @@ def build_manifest(
     dataset_root: str | Path,
     out_dir: str | Path,
 ) -> BenchmarkManifest:
-    """Load a LeRobot v3 dataset and write manifest.npz + manifest_meta.json under the frozen protocol."""
+    """Load a dual-arm Piper LeRobot v3 dataset and write manifest.npz + manifest_meta.json."""
     ds = LeRobotBenchmarkDataset(dataset_root)
     episodes = ds.load_episode_tables()
     instructions = {
@@ -372,7 +358,6 @@ def build_manifest(
     return build_manifest_from_tables(
         ds.pairing,
         episodes,
-        state_names=ds.feature_names("observation.state"),
         instructions_by_episode=instructions,
         fps=ds.fps,
         out_dir=out_dir,
@@ -408,6 +393,10 @@ def load_manifest(manifest_dir: str | Path) -> BenchmarkManifest:
     target = Path(manifest_dir)
     with (target / "manifest_meta.json").open("r", encoding="utf-8") as f:
         meta = json.load(f)
+    if meta.get("embodiment") != EMBODIMENT:
+        raise ValueError(
+            f"Manifest embodiment '{meta.get('embodiment')}' does not match required '{EMBODIMENT}'"
+        )
     data = np.load(target / "manifest.npz")
     return BenchmarkManifest(
         meta=meta,

@@ -3,13 +3,13 @@
 episode_num: 3
 gen_task:
   - place_object_scale
-# Each entry produces a separate version. camera_static moves the head camera,
+# Each entry produces a separate version. background swaps table/wall textures,
 # appearance changes the task objects' materials, robot changes the arm materials,
 # and layout adds visible distractors without collision bodies.
-perturbations: [background, lighting, camera_static, appearance, robot, layout]
+perturbations: [background, lighting, appearance, robot, layout]
 seed: 0
 fps: 15
-embodiment: [aloha-agilex]
+embodiment: [piper, piper, 0.6]
 camera:
   head_camera_type: D435
   wrist_camera_type: D435

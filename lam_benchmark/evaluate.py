@@ -27,7 +27,7 @@ def cmd_build_manifest(args: argparse.Namespace) -> None:
     )
     meta = manifest.meta
     print(
-        f"Manifest saved to {Path(args.out_dir).resolve()} (protocol v{meta['protocol_version']})\n"
+        f"Manifest saved to {Path(args.out_dir).resolve()} (protocol v{meta['protocol_version']}, embodiment={meta['embodiment']})\n"
         f"  sources={meta['num_source_episodes']}, episodes={meta['num_total_episodes']}, "
         f"active_chunks={meta['num_samples']} (active_ratio={meta['active_chunk_ratio']:.1%})\n"
         f"  chunk_size={meta['chunk_size']}, stride={meta['sample_stride']}, "

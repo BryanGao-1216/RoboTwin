@@ -17,9 +17,7 @@ perturbations:
   - appearance
   - robot
   - layout
-  - camera_static
   - combined
-  - combined_cam
 visual_options:
   texture_split: unseen          # 若 LAM 未见过 RoboTwin，可改为 all
   appearance_mode: auto
@@ -28,7 +26,7 @@ visual_options:
   layout_max_props: 3
 seed: 0
 fps: 15
-embodiment: [aloha-agilex]
+embodiment: [piper, piper, 0.6]
 camera:
   head_camera_type: D435
   wrist_camera_type: D435

@@ -1,4 +1,4 @@
-"""Frozen benchmark protocol constants.
+"""Frozen benchmark protocol constants (strictly dual-arm Piper).
 
 All non-model evaluation settings are locked here so that scores across
 different LAMs / VLMs are strictly comparable.
@@ -9,6 +9,18 @@ from typing import Any
 
 
 PROTOCOL_VERSION = "1.0"
+
+# --- Fixed dual-arm Piper embodiment & 14D Cartesian target schema ---
+EMBODIMENT = "piper_piper"
+STATE_DIM = 14
+CARTESIAN_STATE_NAMES = (
+    "left_x", "left_y", "left_z", "left_rx", "left_ry", "left_rz", "left_gripper",
+    "right_x", "right_y", "right_z", "right_rx", "right_ry", "right_rz", "right_gripper",
+)
+CUMULATIVE_ACTION_NAMES = (
+    "left_dx", "left_dy", "left_dz", "left_drx", "left_dry", "left_drz", "left_dgripper",
+    "right_dx", "right_dy", "right_dz", "right_drx", "right_dry", "right_drz", "right_dgripper",
+)
 
 # --- Chunk sampling & cumulative target protocol ---
 CHUNK_SIZE = 15              # Δk = 15 frames (1.0s at 15 fps)
@@ -37,6 +49,8 @@ def protocol_dict() -> dict[str, Any]:
     """Return a JSON-serializable snapshot of the frozen benchmark protocol."""
     return {
         "protocol_version": PROTOCOL_VERSION,
+        "embodiment": EMBODIMENT,
+        "state_dim": STATE_DIM,
         "chunk_size": CHUNK_SIZE,
         "sample_stride": SAMPLE_STRIDE,
         "action_space": ACTION_SPACE,
@@ -50,7 +64,7 @@ def protocol_dict() -> dict[str, Any]:
         },
         "probe": {
             "type": PROBE_TYPE,
-            "architecture": f"Linear(D, {MLP_HIDDEN_DIM}) -> GELU -> Linear({MLP_HIDDEN_DIM}, D_a)",
+            "architecture": f"Linear(D, {MLP_HIDDEN_DIM}) -> GELU -> Linear({MLP_HIDDEN_DIM}, {STATE_DIM})",
             "input_scaling": "global_rms_centered",
             "hidden_dim": MLP_HIDDEN_DIM,
             "epochs": MLP_EPOCHS,

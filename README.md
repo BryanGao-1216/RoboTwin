@@ -183,7 +183,7 @@ python XPolicyLab/scripts/transform_lerobot_v21_format.py \
 
 Useful flags: `--repo_id` (output dataset name), `--max_episode` (cap episodes per task/embodiment), `--resolution HxW` or `--image_height` / `--image_width` (default: auto-detect; RoboTwin is often `240x320`). Output lands at `${HF_LEROBOT_HOME}/<repo_id>`.
 
-For the paired benchmark, `--max_episode 3` exports up to the first three source trajectories per task, limited by the YAML's `episode_num`. Each exported group includes its baseline and every selected perturbation (including composite conditions like `combined` or `combined_cam`, and multi-variant runs via `variants_per_condition`).
+For the paired benchmark, `--max_episode 3` exports up to the first three source trajectories per task, limited by the YAML's `episode_num`. Each exported group includes its baseline and every selected pure-visual perturbation (including composite `combined`, and multi-variant runs via `variants_per_condition`).
 
 To refresh material variants, rerun `collect_data.sh` with the original collection YAML, then run `get_lerobotv3.sh` with that YAML. The collector uses the saved baseline poses to replace older `background`, `appearance`, `robot`, and composite renders. Every non-baseline episode records `visual_diff_check` across all three views and `primitive_segments` in `meta/pairing.jsonl`; material variants also record `material_rgb_check`.
 

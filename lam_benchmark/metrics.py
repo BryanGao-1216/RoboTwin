@@ -7,9 +7,10 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from .geometry import cartesian_component_indices
+from .geometry import COMPONENT_INDICES
 from .manifest import BenchmarkManifest, condition_group
 from .protocol import (
+    EMBODIMENT,
     MLP_BATCH_SIZE,
     MLP_EPOCHS,
     MLP_HIDDEN_DIM,
@@ -156,7 +157,7 @@ def compute_pillar1_invariance(
 
     per_condition: dict[str, dict[str, Any]] = {}
     grouped_lists: dict[str, list[dict[str, Any]]] = {
-        "app_ood": [], "view_ood": [], "comp_ood": [], "all_ood": [],
+        "app_ood": [], "comp_ood": [], "all_ood": [],
     }
     for p_idx, p_name in enumerate(perts):
         if p_name == "baseline":
@@ -180,7 +181,7 @@ def compute_pillar1_invariance(
     for t_idx, t_name in enumerate(tasks):
         t_ood = ood_mask & (manifest.task_idx == t_idx)
         entry = _summarize_mask(t_ood)
-        for grp_name in ("app_ood", "view_ood", "comp_ood"):
+        for grp_name in ("app_ood", "comp_ood"):
             grp_conds = [i for i, p in enumerate(perts) if condition_group(p) == grp_name]
             if grp_conds:
                 g_mask = t_ood & np.isin(manifest.perturbation_idx, grp_conds)
@@ -332,8 +333,6 @@ def compute_pillar3_action_probe(
     tasks = manifest.meta["tasks"]
     phases = manifest.meta["phases"]
     n_folds = int(manifest.meta["n_folds"])
-    action_space = str(manifest.meta["action_space"])
-    state_names = manifest.meta.get("state_names")
     base_pert_idx = perts.index("baseline")
 
     Y_true_std_all = np.zeros_like(Y)
@@ -379,11 +378,6 @@ def compute_pillar3_action_probe(
     if not np.any(global_active_dims):
         global_active_dims = np.ones(action_dim, dtype=bool)
 
-    comp_indices = (
-        cartesian_component_indices(state_names, action_dim)
-        if action_space == "cartesian" else {}
-    )
-
     def _eval_subset(mask: np.ndarray, *, id_mse_ref: float | None = None) -> dict[str, Any]:
         count = int(np.sum(mask))
         if count == 0:
@@ -411,7 +405,7 @@ def compute_pillar3_action_probe(
         if id_mse_ref is not None:
             res["ood_mse_gap"] = round(float(mse_norm - id_mse_ref), 6)
 
-        for comp_name, idx_list in comp_indices.items():
+        for comp_name, idx_list in COMPONENT_INDICES.items():
             valid_idx = [i for i in idx_list if global_active_dims[i]]
             if valid_idx:
                 c_mse = float(np.mean((Y_true_std_all[mask][:, valid_idx] - Y_pred_std_all[mask][:, valid_idx]) ** 2))
@@ -426,7 +420,7 @@ def compute_pillar3_action_probe(
 
     per_condition: dict[str, dict[str, Any]] = {"baseline": baseline_stats}
     grouped_lists: dict[str, list[dict[str, Any]]] = {
-        "app_ood": [], "view_ood": [], "comp_ood": [], "all_ood": [],
+        "app_ood": [], "comp_ood": [], "all_ood": [],
     }
     for p_idx, p_name in enumerate(perts):
         if p_name == "baseline":
@@ -440,9 +434,7 @@ def compute_pillar3_action_probe(
             if grp in grouped_lists:
                 grouped_lists[grp].append(stats)
 
-    agg_keys = ("mse_norm", "ood_mse_gap", "dir_cosine")
-    if action_space == "cartesian":
-        agg_keys = (*agg_keys, "position_mse_norm", "rotation_mse_norm", "gripper_mse_norm")
+    agg_keys = ("mse_norm", "ood_mse_gap", "dir_cosine", "position_mse_norm", "rotation_mse_norm", "gripper_mse_norm")
 
     groups: dict[str, Any] = {"baseline": baseline_stats}
     for grp_name, items in grouped_lists.items():
@@ -461,7 +453,7 @@ def compute_pillar3_action_probe(
             "all_ood_mse_norm": t_ood_stats.get("mse_norm"),
             "all_ood_mse_gap": t_ood_stats.get("ood_mse_gap"),
         }
-        for grp_name in ("app_ood", "view_ood", "comp_ood"):
+        for grp_name in ("app_ood", "comp_ood"):
             grp_conds = [i for i, p in enumerate(perts) if condition_group(p) == grp_name]
             if grp_conds:
                 g_mask = t_ood & np.isin(manifest.perturbation_idx, grp_conds)
@@ -487,8 +479,9 @@ def compute_pillar3_action_probe(
     return {
         "probe_type": PROBE_TYPE,
         "probe_spec": protocol_dict()["probe"],
+        "embodiment": EMBODIMENT,
         "target_type": "cumulative_chunk_delta",
-        "action_space": action_space,
+        "action_space": "cartesian",
         "action_dim_names": manifest.meta.get("action_dim_names", []),
         "fold_train_info": fold_train_info,
         "groups": groups,
@@ -514,20 +507,18 @@ def evaluate_latents(
     summary = {
         "model_name": model_name,
         "protocol_version": PROTOCOL_VERSION,
+        "embodiment": EMBODIMENT,
         "probe": PROBE_TYPE,
         "chunk_size": int(manifest.meta["chunk_size"]),
-        "action_space": str(manifest.meta["action_space"]),
+        "action_space": "cartesian",
         "id_mse_norm": pillar3["groups"]["baseline"].get("mse_norm"),
         "app_ood_mse_norm": pillar3["groups"]["app_ood"].get("mse_norm"),
-        "view_ood_mse_norm": pillar3["groups"]["view_ood"].get("mse_norm"),
         "comp_ood_mse_norm": pillar3["groups"]["comp_ood"].get("mse_norm"),
         "all_ood_mse_norm": pillar3["groups"]["all_ood"].get("mse_norm"),
         "app_ood_mse_gap": pillar3["groups"]["app_ood"].get("ood_mse_gap"),
-        "view_ood_mse_gap": pillar3["groups"]["view_ood"].get("ood_mse_gap"),
         "comp_ood_mse_gap": pillar3["groups"]["comp_ood"].get("ood_mse_gap"),
         "all_ood_mse_gap": pillar3["groups"]["all_ood"].get("ood_mse_gap"),
         "app_ood_rel_l2": pillar1["groups"]["app_ood"].get("rel_l2"),
-        "view_ood_rel_l2": pillar1["groups"]["view_ood"].get("rel_l2"),
         "comp_ood_rel_l2": pillar1["groups"]["comp_ood"].get("rel_l2"),
         "all_ood_rel_l2": pillar1["groups"]["all_ood"].get("rel_l2"),
         "effective_rank": pillar1["collapse_diagnostics"]["effective_rank"],
@@ -564,27 +555,21 @@ def format_markdown_report(report: dict[str, Any]) -> str:
     lines = [
         f"# LAM OOD Benchmark Report — `{report['model_name']}`",
         "",
-        f"- **Manifest**: `{meta['num_source_episodes']}` source trajectories × `{len(meta['perturbations'])}` conditions (`{meta['num_samples']}` active chunks)",
-        f"- **Chunk / Target**: `chunk_size={meta['chunk_size']}` (`{meta['fps']} fps`), `action_space={meta['action_space']}` (cumulative start-to-end change)",
+        f"- **Embodiment / Manifest**: `{EMBODIMENT}` | `{meta['num_source_episodes']}` source trajectories × `{len(meta['perturbations'])}` conditions (`{meta['num_samples']}` active chunks)",
+        f"- **Chunk / Target**: `chunk_size={meta['chunk_size']}` (`{meta['fps']} fps`), `14D` dual-arm Cartesian cumulative change",
         f"- **CV Protocol**: `{meta['n_folds']}`-fold source-episode split | **Probe**: fixed 2-layer MLP (`hidden={MLP_HIDDEN_DIM}`) | **Effective Rank**: `{s['effective_rank']}`",
         "",
         "## 1. Headline Summary",
         "",
-        "| Model | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD MSE ↓ | All-OOD ΔMSE ↓ | App Rel-L2 ↓ | View Rel-L2 ↓ | Comp Rel-L2 ↓ |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
-        f"| **{s['model_name']}** | {_fmt(s['id_mse_norm'])} | {_fmt(s['app_ood_mse_norm'])} | {_fmt(s['view_ood_mse_norm'])} | {_fmt(s['comp_ood_mse_norm'])} | {_fmt(s['all_ood_mse_norm'])} | {_fmt(s['all_ood_mse_gap'], signed=True)} | {_fmt(s['app_ood_rel_l2'])} | {_fmt(s['view_ood_rel_l2'])} | {_fmt(s['comp_ood_rel_l2'])} |",
+        "| Model | ID MSE ↓ | App-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD MSE ↓ | All-OOD ΔMSE ↓ | App Rel-L2 ↓ | Comp Rel-L2 ↓ | All Rel-L2 ↓ |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        f"| **{s['model_name']}** | {_fmt(s['id_mse_norm'])} | {_fmt(s['app_ood_mse_norm'])} | {_fmt(s['comp_ood_mse_norm'])} | {_fmt(s['all_ood_mse_norm'])} | {_fmt(s['all_ood_mse_gap'], signed=True)} | {_fmt(s['app_ood_rel_l2'])} | {_fmt(s['comp_ood_rel_l2'])} | {_fmt(s['all_ood_rel_l2'])} |",
         "",
         "## 2. Per-Condition Breakdown (Pillar 1 + Pillar 3)",
         "",
+        "| Condition | Group | Rel-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ | Pos MSE ↓ | Rot MSE ↓ | Grip MSE ↓ |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
-
-    is_cart = meta["action_space"] == "cartesian"
-    if is_cart:
-        lines.append("| Condition | Group | Rel-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ | Pos MSE ↓ | Rot MSE ↓ | Grip MSE ↓ |")
-        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
-    else:
-        lines.append("| Condition | Group | Rel-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ |")
-        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
 
     for cond in meta["perturbations"]:
         c3 = p3["per_condition"].get(cond, {})
@@ -597,29 +582,24 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         mse_str = f"{_fmt(c3.get('mse_norm'))} ± {_fmt(c3.get('mse_norm_fold_std'), 3)}" if c3.get("mse_norm") is not None else "-"
         gap_str = _fmt(c3.get("ood_mse_gap"), signed=True) if cond != "baseline" else "0.0000"
         dcos = _fmt(c3.get("dir_cosine"))
-        if is_cart:
-            lines.append(
-                f"| `{cond}` | {grp} | {rl2} | {mse_str} | {gap_str} | {dcos} | "
-                f"{_fmt(c3.get('position_mse_norm'))} | {_fmt(c3.get('rotation_mse_norm'))} | {_fmt(c3.get('gripper_mse_norm'))} |"
-            )
-        else:
-            lines.append(
-                f"| `{cond}` | {grp} | {rl2} | {mse_str} | {gap_str} | {dcos} |"
-            )
+        lines.append(
+            f"| `{cond}` | {grp} | {rl2} | {mse_str} | {gap_str} | {dcos} | "
+            f"{_fmt(c3.get('position_mse_norm'))} | {_fmt(c3.get('rotation_mse_norm'))} | {_fmt(c3.get('gripper_mse_norm'))} |"
+        )
 
     lines.extend([
         "",
         "## 3. Per-Task Breakdown",
         "",
-        "| Task | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD ΔMSE ↓ | All-OOD Rel-L2 ↓ |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Task | ID MSE ↓ | App-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD ΔMSE ↓ | All-OOD Rel-L2 ↓ |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: |",
     ])
     for task in meta["tasks"]:
         t3 = p3["per_task"].get(task, {})
         t1 = p1["per_task"].get(task, {})
         lines.append(
             f"| `{task}` | {_fmt(t3.get('id_mse_norm'))} | {_fmt(t3.get('app_ood_mse_norm'))} | "
-            f"{_fmt(t3.get('view_ood_mse_norm'))} | {_fmt(t3.get('comp_ood_mse_norm'))} | "
+            f"{_fmt(t3.get('comp_ood_mse_norm'))} | "
             f"{_fmt(t3.get('all_ood_mse_gap'), signed=True)} | {_fmt(t1.get('rel_l2'))} |"
         )
 

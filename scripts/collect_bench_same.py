@@ -253,19 +253,12 @@ def render_member(task, cfg, folder, index, seed, condition, baseline, output, p
     visual_seed = int.from_bytes(hashlib.sha256(key).digest()[:8], "big")
     components = condition_components(cfg, condition)
     material_member = is_material_condition(cfg, condition)
-    names = ("head_camera",) if components == ("camera_static",) else None
     if condition != "baseline":
         with h5py.File(baseline, "r") as src, h5py.File(output, "x") as dest:
             dest.attrs.update(src.attrs)
             for name in ("state", "action", "instructions", "additional_info", "data_format_version", "pairing"):
                 src.copy(name, dest)
-            vision = dest.create_group("vision")
-            if names:
-                # Unaffected cameras should be byte-identical, including any
-                # stochastic sampling noise from the original ray tracer.
-                for name in src["vision"]:
-                    if name != CAMERA_MAP["head_camera"]:
-                        src.copy(src["vision"][name], vision, name=name)
+            dest.create_group("vision")
 
     task.scene.unpack_poses(poses[0].tobytes())
     sample_frames = set()
@@ -278,7 +271,7 @@ def render_member(task, cfg, folder, index, seed, condition, baseline, output, p
     ) as (parameters, set_camera):
         masks = _render_poses_to_hdf5(
             task, output, poses,
-            names=names, set_camera=set_camera,
+            set_camera=set_camera,
             sample_frames=sample_frames,
             target_entity_ids=parameters.get("target_entity_ids"),
         )

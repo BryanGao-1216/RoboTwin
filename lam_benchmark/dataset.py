@@ -15,7 +15,6 @@ class EpisodeTableData:
     global_indices: np.ndarray
     frame_indices: np.ndarray
     states: np.ndarray
-    joint_states: np.ndarray | None
     task_index: int | None
 
 
@@ -108,11 +107,7 @@ class LeRobotBenchmarkDataset:
             raise FileNotFoundError(f"No parquet files found under {self.root / 'data'}")
 
         buckets: dict[int, list[dict[str, Any]]] = {}
-        has_joints = "observation.state.joints" in self.features
-
         columns = ["episode_index", "frame_index", "index", "observation.state"]
-        if has_joints:
-            columns.append("observation.state.joints")
 
         for path in parquet_files:
             schema_names = set(pq.read_schema(path).names)
@@ -128,10 +123,6 @@ class LeRobotBenchmarkDataset:
                 if "index" in read_cols else np.arange(len(ep_col), dtype=np.int64)
             )
             st_col = np.asarray(table["observation.state"].to_pylist(), dtype=np.float32)
-            jt_col = (
-                np.asarray(table["observation.state.joints"].to_pylist(), dtype=np.float32)
-                if "observation.state.joints" in read_cols else None
-            )
             ti_col = (
                 np.asarray(table["task_index"].to_pylist(), dtype=np.int64)
                 if "task_index" in read_cols else None
@@ -144,7 +135,6 @@ class LeRobotBenchmarkDataset:
                     "frame_index": fr_col[mask],
                     "global_index": gl_col[mask],
                     "state": st_col[mask],
-                    "joint_state": jt_col[mask] if jt_col is not None else None,
                     "task_index": int(ti_col[mask][0]) if ti_col is not None else None,
                 })
 
@@ -153,17 +143,12 @@ class LeRobotBenchmarkDataset:
             fr = np.concatenate([c["frame_index"] for c in chunks], axis=0)
             gl = np.concatenate([c["global_index"] for c in chunks], axis=0)
             st = np.concatenate([c["state"] for c in chunks], axis=0)
-            jt = (
-                np.concatenate([c["joint_state"] for c in chunks], axis=0)
-                if all(c["joint_state"] is not None for c in chunks) else None
-            )
             order = np.argsort(fr, kind="stable")
             episodes[ep] = EpisodeTableData(
                 episode_index=ep,
                 global_indices=gl[order],
                 frame_indices=fr[order],
                 states=st[order],
-                joint_states=jt[order] if jt is not None else None,
                 task_index=chunks[0]["task_index"],
             )
         return episodes

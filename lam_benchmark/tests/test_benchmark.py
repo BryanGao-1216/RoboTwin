@@ -224,22 +224,24 @@ class TestManifestAndMetrics(unittest.TestCase):
         rep_ideal = evaluate_latents(m, z_ideal, tokens=tokens_ideal, model_name="ideal_lam")
         self.assertEqual(rep_ideal["summary"]["probe"], "mlp_2layer")
         self.assertFalse(rep_ideal["summary"]["is_collapsed"])
-        self.assertGreater(rep_ideal["summary"]["all_ood_csim"], 0.999)
+        self.assertAlmostEqual(rep_ideal["summary"]["all_ood_rel_l2"], 0.0, places=5)
         self.assertLess(rep_ideal["summary"]["id_mse_norm"], 0.25)
         self.assertLess(rep_ideal["summary"]["all_ood_mse_norm"], 0.25)
         self.assertAlmostEqual(rep_ideal["summary"]["all_ood_mse_gap"], 0.0, places=4)
         self.assertEqual(rep_ideal["pillar1_invariance"]["groups"]["all_ood"]["token_match_rate"], 1.0)
-        # Ensure R2 and MAE keys are completely removed
+        # Ensure R2, MAE, and c-Sim keys are removed
         base_stats = rep_ideal["pillar3_action_probe"]["per_condition"]["baseline"]
         for removed_key in ("r2", "retention", "pos_mae_mm", "rot_mae_deg", "gripper_mae"):
             self.assertNotIn(removed_key, base_stats)
+        p1_bg = rep_ideal["pillar1_invariance"]["per_condition"]["background"]
+        self.assertNotIn("centered_cosine_sim", p1_bg)
+        self.assertIn("rel_l2", p1_bg)
 
-        # 2. Collapsed constant LAM: raw cosine == 1.0, but c-Sim == 0.0 and mse_norm >= 0.95!
+        # 2. Collapsed constant LAM: flagged is_collapsed, rel_l2 is None (not falsely 0.0), mse_norm >= 0.95
         z_const = np.ones((m.num_samples, 32), dtype=np.float32)
         rep_const = evaluate_latents(m, z_const, model_name="collapsed_lam")
         self.assertTrue(rep_const["summary"]["is_collapsed"])
-        self.assertAlmostEqual(rep_const["pillar1_invariance"]["groups"]["all_ood"]["raw_cosine_sim"], 1.0, places=4)
-        self.assertAlmostEqual(rep_const["summary"]["all_ood_csim"], 0.0, places=4)
+        self.assertIsNone(rep_const["summary"]["all_ood_rel_l2"])
         self.assertGreater(rep_const["summary"]["id_mse_norm"], 0.95)
 
         # 3. Visual-shortcut LAM: clean on baseline, corrupted on OOD perturbations
@@ -253,6 +255,7 @@ class TestManifestAndMetrics(unittest.TestCase):
             z_short[mask] += rng.normal(0.0, scale, size=z_short[mask].shape).astype(np.float32)
         rep_short = evaluate_latents(m, z_short, model_name="shortcut_lam")
         self.assertLess(rep_short["summary"]["id_mse_norm"], 0.25)
+        self.assertGreater(rep_short["summary"]["comp_ood_rel_l2"], rep_short["summary"]["app_ood_rel_l2"])
         self.assertGreater(rep_short["summary"]["comp_ood_mse_norm"], rep_short["summary"]["app_ood_mse_norm"])
         self.assertGreater(rep_short["summary"]["all_ood_mse_gap"], 0.25)
 

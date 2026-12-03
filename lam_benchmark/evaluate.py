@@ -78,7 +78,7 @@ def cmd_score(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="LAM OOD Benchmark CLI (Pillar 1: c-Sim + Pillar 3: OOD Cumulative Action Probe)."
+        description="LAM OOD Benchmark CLI (Pillar 1: Rel-L2 + Pillar 3: OOD Cumulative Action MSE Probe)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -100,7 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ext.set_defaults(func=cmd_extract)
 
     # 3. score
-    p_sc = sub.add_parser("score", help="Score cached LAM features on Pillar 1 (c-Sim) and Pillar 3 (2-Layer MLP Probe).")
+    p_sc = sub.add_parser("score", help="Score cached LAM features on Pillar 1 (Rel-L2) and Pillar 3 (2-Layer MLP Probe).")
     p_sc.add_argument("--manifest-dir", type=Path, required=True)
     p_sc.add_argument("--features", type=Path, required=True, help="Path to .npz feature cache.")
     p_sc.add_argument("--out-dir", type=Path, required=True, help="Output directory for report.json & report.md.")

@@ -1,4 +1,4 @@
-"""Pillar 1 (Centered Latent Invariance) & Pillar 3 (Fixed 2-Layer MLP Cumulative Action MSE Probe)."""
+"""Pillar 1 (Relative L2 Latent Drift) & Pillar 3 (Fixed 2-Layer MLP Cumulative Action MSE Probe)."""
 from __future__ import annotations
 
 from typing import Any
@@ -78,7 +78,8 @@ def _visual_diff_bin_masks(manifest: BenchmarkManifest, ood_mask: np.ndarray) ->
 
 
 # =============================================================================
-# Pillar 1: Centered Latent Invariance (c-Sim)
+# Pillar 1: Distribution-Normalized Relative L2 Drift (Rel-L2 ↓)
+#   Rel-L2 = sqrt( E[ ||Z_OOD - Z_ID||_2^2 ] / E[ ||Z_ID - mu_ID||_2^2 ] )
 # =============================================================================
 
 def compute_pillar1_invariance(
@@ -87,7 +88,7 @@ def compute_pillar1_invariance(
     *,
     tokens: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """Evaluate visual invariance between paired baseline and OOD latent actions."""
+    """Evaluate visual invariance via distribution-normalized Relative L2 drift."""
     z = np.asarray(latents, dtype=np.float64)
     perts = manifest.meta["perturbations"]
     tasks = manifest.meta["tasks"]
@@ -101,26 +102,25 @@ def compute_pillar1_invariance(
 
     z_base = z[base_mask]
     base_mean = np.mean(z_base, axis=0)
-    z_centered = z - base_mean[None, :]
-    z_base_centered = z_centered[base_mask]
+    z_base_centered = z_base - base_mean[None, :]
 
-    base_norms = np.linalg.norm(z_base_centered, axis=-1)
-    base_rms = float(np.sqrt(np.mean(base_norms ** 2)))
+    base_sq_norms = np.sum(z_base_centered ** 2, axis=-1)
+    base_var = float(np.mean(base_sq_norms))
+    base_rms = float(np.sqrt(base_var))
+    is_collapsed = bool(base_rms < 1e-6)
     dim_std = np.std(z_base, axis=0)
+
     collapse_diagnostics = {
         "latent_dim": int(z.shape[1]),
         "mean_dim_std": round(float(np.mean(dim_std)), 6),
         "baseline_rms_norm": round(base_rms, 6),
         "effective_rank": round(_effective_rank(z_base_centered), 3),
-        "near_zero_ratio": round(float(np.mean(base_norms < 1e-6)), 6),
-        "is_collapsed": bool(base_rms < 1e-6),
+        "near_zero_ratio": round(float(np.mean(np.sqrt(base_sq_norms) < 1e-6)), 6),
+        "is_collapsed": is_collapsed,
     }
 
     pair_idx = manifest.baseline_sample_index
-    centered_cos = _safe_cosine(z_centered, z_centered[pair_idx])
-    raw_cos = _safe_cosine(z, z[pair_idx])
-    l2_diff = np.linalg.norm(z - z[pair_idx], axis=-1)
-    norm_l2 = l2_diff / base_rms if base_rms > 1e-8 else np.full(len(z), np.nan, dtype=np.float64)
+    sq_diff = np.sum((z - z[pair_idx]) ** 2, axis=-1)
 
     tok_match = None
     seq_match = None
@@ -130,21 +130,24 @@ def compute_pillar1_invariance(
         tok_match = np.mean(eq, axis=-1)
         seq_match = np.all(eq, axis=-1).astype(np.float64)
 
+    def _rel_l2_for_mask(mask: np.ndarray) -> float | None:
+        if is_collapsed or not np.any(mask):
+            return None
+        return float(np.sqrt(float(np.mean(sq_diff[mask])) / base_var))
+
     def _summarize_mask(mask: np.ndarray) -> dict[str, Any]:
         count = int(np.sum(mask))
         if count == 0:
             return {"num_samples": 0}
-        fold_csims = [
-            float(np.mean(centered_cos[mask & (manifest.fold == f)]))
-            for f in range(n_folds)
-            if np.any(mask & (manifest.fold == f))
+        rel_l2 = _rel_l2_for_mask(mask)
+        fold_vals = [
+            v for f in range(n_folds)
+            if (v := _rel_l2_for_mask(mask & (manifest.fold == f))) is not None
         ]
         res: dict[str, Any] = {
             "num_samples": count,
-            "centered_cosine_sim": round(float(np.mean(centered_cos[mask])), 6),
-            "centered_cosine_sim_fold_std": round(float(np.std(fold_csims)), 6) if len(fold_csims) > 1 else 0.0,
-            "raw_cosine_sim": round(float(np.mean(raw_cos[mask])), 6),
-            "normalized_l2_dist": round(float(np.mean(norm_l2[mask])), 6) if base_rms > 1e-8 else None,
+            "rel_l2": round(rel_l2, 6) if rel_l2 is not None else None,
+            "rel_l2_fold_std": round(float(np.std(fold_vals)), 6) if len(fold_vals) > 1 else (0.0 if rel_l2 is not None else None),
         }
         if tok_match is not None and seq_match is not None:
             res["token_match_rate"] = round(float(np.mean(tok_match[mask])), 6)
@@ -167,7 +170,7 @@ def compute_pillar1_invariance(
             if grp in grouped_lists:
                 grouped_lists[grp].append(stats)
 
-    metric_keys = ("centered_cosine_sim", "raw_cosine_sim", "normalized_l2_dist")
+    metric_keys: tuple[str, ...] = ("rel_l2",)
     if tok_match is not None:
         metric_keys = (*metric_keys, "token_match_rate", "sequence_exact_match")
     groups = {g: _macro_average_dicts(items, metric_keys) for g, items in grouped_lists.items()}
@@ -182,7 +185,8 @@ def compute_pillar1_invariance(
             if grp_conds:
                 g_mask = t_ood & np.isin(manifest.perturbation_idx, grp_conds)
                 if np.any(g_mask):
-                    entry[f"{grp_name}_csim"] = round(float(np.mean(centered_cos[g_mask])), 6)
+                    v = _rel_l2_for_mask(g_mask)
+                    entry[f"{grp_name}_rel_l2"] = round(v, 6) if v is not None else None
         per_task[t_name] = entry
 
     per_phase: dict[str, Any] = {}
@@ -197,6 +201,7 @@ def compute_pillar1_invariance(
     }
 
     return {
+        "metric_formula": "sqrt(E[||Z_OOD - Z_ID||_2^2] / E[||Z_ID - mu_ID||_2^2])",
         "collapse_diagnostics": collapse_diagnostics,
         "groups": groups,
         "per_condition": per_condition,
@@ -502,7 +507,7 @@ def evaluate_latents(
     model_name: str = "unknown_lam",
     feature_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run Pillar 1 (c-Sim) + Pillar 3 (Fixed 2-Layer MLP Cumulative Action mse_norm)."""
+    """Run Pillar 1 (Rel-L2) + Pillar 3 (Fixed 2-Layer MLP Cumulative Action mse_norm)."""
     pillar1 = compute_pillar1_invariance(manifest, latents, tokens=tokens)
     pillar3 = compute_pillar3_action_probe(manifest, latents)
 
@@ -521,10 +526,10 @@ def evaluate_latents(
         "view_ood_mse_gap": pillar3["groups"]["view_ood"].get("ood_mse_gap"),
         "comp_ood_mse_gap": pillar3["groups"]["comp_ood"].get("ood_mse_gap"),
         "all_ood_mse_gap": pillar3["groups"]["all_ood"].get("ood_mse_gap"),
-        "app_ood_csim": pillar1["groups"]["app_ood"].get("centered_cosine_sim"),
-        "view_ood_csim": pillar1["groups"]["view_ood"].get("centered_cosine_sim"),
-        "comp_ood_csim": pillar1["groups"]["comp_ood"].get("centered_cosine_sim"),
-        "all_ood_csim": pillar1["groups"]["all_ood"].get("centered_cosine_sim"),
+        "app_ood_rel_l2": pillar1["groups"]["app_ood"].get("rel_l2"),
+        "view_ood_rel_l2": pillar1["groups"]["view_ood"].get("rel_l2"),
+        "comp_ood_rel_l2": pillar1["groups"]["comp_ood"].get("rel_l2"),
+        "all_ood_rel_l2": pillar1["groups"]["all_ood"].get("rel_l2"),
         "effective_rank": pillar1["collapse_diagnostics"]["effective_rank"],
         "is_collapsed": pillar1["collapse_diagnostics"]["is_collapsed"],
     }
@@ -565,9 +570,9 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         "",
         "## 1. Headline Summary",
         "",
-        "| Model | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD MSE ↓ | All-OOD ΔMSE ↓ | App c-Sim ↑ | View c-Sim ↑ | Comp c-Sim ↑ |",
+        "| Model | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD MSE ↓ | All-OOD ΔMSE ↓ | App Rel-L2 ↓ | View Rel-L2 ↓ | Comp Rel-L2 ↓ |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
-        f"| **{s['model_name']}** | {_fmt(s['id_mse_norm'])} | {_fmt(s['app_ood_mse_norm'])} | {_fmt(s['view_ood_mse_norm'])} | {_fmt(s['comp_ood_mse_norm'])} | {_fmt(s['all_ood_mse_norm'])} | {_fmt(s['all_ood_mse_gap'], signed=True)} | {_fmt(s['app_ood_csim'])} | {_fmt(s['view_ood_csim'])} | {_fmt(s['comp_ood_csim'])} |",
+        f"| **{s['model_name']}** | {_fmt(s['id_mse_norm'])} | {_fmt(s['app_ood_mse_norm'])} | {_fmt(s['view_ood_mse_norm'])} | {_fmt(s['comp_ood_mse_norm'])} | {_fmt(s['all_ood_mse_norm'])} | {_fmt(s['all_ood_mse_gap'], signed=True)} | {_fmt(s['app_ood_rel_l2'])} | {_fmt(s['view_ood_rel_l2'])} | {_fmt(s['comp_ood_rel_l2'])} |",
         "",
         "## 2. Per-Condition Breakdown (Pillar 1 + Pillar 3)",
         "",
@@ -575,36 +580,38 @@ def format_markdown_report(report: dict[str, Any]) -> str:
 
     is_cart = meta["action_space"] == "cartesian"
     if is_cart:
-        lines.append("| Condition | Group | c-Sim ↑ | Norm-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ | Pos MSE ↓ | Rot MSE ↓ | Grip MSE ↓ |")
-        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
+        lines.append("| Condition | Group | Rel-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ | Pos MSE ↓ | Rot MSE ↓ | Grip MSE ↓ |")
+        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
     else:
-        lines.append("| Condition | Group | c-Sim ↑ | Norm-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ |")
-        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: | :---: |")
+        lines.append("| Condition | Group | Rel-L2 ↓ | MSE (norm) ↓ | ΔMSE ↓ | Dir-Cos ↑ |")
+        lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
 
     for cond in meta["perturbations"]:
         c3 = p3["per_condition"].get(cond, {})
         c1 = p1["per_condition"].get(cond, {})
         grp = c3.get("group", "-")
-        csim = _fmt(c1.get("centered_cosine_sim")) if cond != "baseline" else "-"
-        nl2 = _fmt(c1.get("normalized_l2_dist")) if cond != "baseline" else "-"
+        rl2 = (
+            f"{_fmt(c1.get('rel_l2'))} ± {_fmt(c1.get('rel_l2_fold_std'), 3)}"
+            if cond != "baseline" and c1.get("rel_l2") is not None else "-"
+        )
         mse_str = f"{_fmt(c3.get('mse_norm'))} ± {_fmt(c3.get('mse_norm_fold_std'), 3)}" if c3.get("mse_norm") is not None else "-"
         gap_str = _fmt(c3.get("ood_mse_gap"), signed=True) if cond != "baseline" else "0.0000"
         dcos = _fmt(c3.get("dir_cosine"))
         if is_cart:
             lines.append(
-                f"| `{cond}` | {grp} | {csim} | {nl2} | {mse_str} | {gap_str} | {dcos} | "
+                f"| `{cond}` | {grp} | {rl2} | {mse_str} | {gap_str} | {dcos} | "
                 f"{_fmt(c3.get('position_mse_norm'))} | {_fmt(c3.get('rotation_mse_norm'))} | {_fmt(c3.get('gripper_mse_norm'))} |"
             )
         else:
             lines.append(
-                f"| `{cond}` | {grp} | {csim} | {nl2} | {mse_str} | {gap_str} | {dcos} |"
+                f"| `{cond}` | {grp} | {rl2} | {mse_str} | {gap_str} | {dcos} |"
             )
 
     lines.extend([
         "",
         "## 3. Per-Task Breakdown",
         "",
-        "| Task | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD ΔMSE ↓ | All-OOD c-Sim ↑ |",
+        "| Task | ID MSE ↓ | App-OOD MSE ↓ | View-OOD MSE ↓ | Comp-OOD MSE ↓ | All-OOD ΔMSE ↓ | All-OOD Rel-L2 ↓ |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
     for task in meta["tasks"]:
@@ -613,7 +620,7 @@ def format_markdown_report(report: dict[str, Any]) -> str:
         lines.append(
             f"| `{task}` | {_fmt(t3.get('id_mse_norm'))} | {_fmt(t3.get('app_ood_mse_norm'))} | "
             f"{_fmt(t3.get('view_ood_mse_norm'))} | {_fmt(t3.get('comp_ood_mse_norm'))} | "
-            f"{_fmt(t3.get('all_ood_mse_gap'), signed=True)} | {_fmt(t1.get('centered_cosine_sim'))} |"
+            f"{_fmt(t3.get('all_ood_mse_gap'), signed=True)} | {_fmt(t1.get('rel_l2'))} |"
         )
 
     if p3["per_phase"]:
@@ -621,7 +628,7 @@ def format_markdown_report(report: dict[str, Any]) -> str:
             "",
             "## 4. Primitive Phase Breakdown",
             "",
-            "| Phase | Samples | ID MSE ↓ | OOD MSE ↓ | ΔMSE ↓ | OOD c-Sim ↑ |",
+            "| Phase | Samples | ID MSE ↓ | OOD MSE ↓ | ΔMSE ↓ | OOD Rel-L2 ↓ |",
             "| :--- | :---: | :---: | :---: | :---: | :---: |",
         ])
         for phase, ph3 in p3["per_phase"].items():
@@ -629,7 +636,7 @@ def format_markdown_report(report: dict[str, Any]) -> str:
             lines.append(
                 f"| `{phase}` | {ph3.get('num_samples', 0)} | {_fmt(ph3.get('id_mse_norm'))} | "
                 f"{_fmt(ph3.get('mse_norm'))} | {_fmt(ph3.get('ood_mse_gap'), signed=True)} | "
-                f"{_fmt(ph1.get('centered_cosine_sim'))} |"
+                f"{_fmt(ph1.get('rel_l2'))} |"
             )
 
     if p3["visual_diff_bins"]:
@@ -637,14 +644,14 @@ def format_markdown_report(report: dict[str, Any]) -> str:
             "",
             "## 5. Robustness vs. Head RGB Shift",
             "",
-            "| RGB Shift Bin (0-255 MAE) | Samples | OOD MSE ↓ | ΔMSE ↓ | OOD c-Sim ↑ |",
+            "| RGB Shift Bin (0-255 MAE) | Samples | OOD MSE ↓ | ΔMSE ↓ | OOD Rel-L2 ↓ |",
             "| :--- | :---: | :---: | :---: | :---: |",
         ])
         for label, b3 in p3["visual_diff_bins"].items():
             b1 = p1["visual_diff_bins"].get(label, {})
             lines.append(
                 f"| `{label}` | {b3.get('num_samples', 0)} | {_fmt(b3.get('mse_norm'))} | "
-                f"{_fmt(b3.get('ood_mse_gap'), signed=True)} | {_fmt(b1.get('centered_cosine_sim'))} |"
+                f"{_fmt(b3.get('ood_mse_gap'), signed=True)} | {_fmt(b1.get('rel_l2'))} |"
             )
 
     return "\n".join(lines) + "\n"

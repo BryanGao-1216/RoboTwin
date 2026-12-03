@@ -17,9 +17,10 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
 
 ## Implemented Evaluation Pillars
 
-1. **Pillar 1 — Centered Latent Invariance (`c-Sim`)**:
-   - Centers latent actions by the global `baseline` mean to prevent anisotropy / collapse shortcuts, then measures paired similarity between `baseline` and every OOD perturbation at identical `(source_episode_id, start_frame, end_frame)`.
-   - Reports `centered_cosine_sim` (`c-Sim`), `raw_cosine_sim`, dimensionless `normalized_l2_dist`, collapse diagnostics (`effective_rank`, `mean_dim_std`), and optional VQ `token_match_rate` / `sequence_exact_match`.
+1. **Pillar 1 — Distribution-Normalized Relative L2 Drift (`Rel-L2` ↓)**:
+   - Measures paired representation drift normalized by the ID baseline dispersion radius:
+     $$\text{Rel-L2} = \sqrt{\frac{\mathbb{E}[\|Z_{\text{OOD}} - Z_{\text{ID}}\|_2^2]}{\mathbb{E}[\|Z_{\text{ID}} - \mu_{\text{ID}}\|_2^2]}}$$
+   - Captures both directional and magnitude drift (`0.0` = exact visual invariance, `1.0` = collapse to mean, $\approx\sqrt{2}$ = unrelated random action), avoids per-sample mean-proximity blowup, and includes collapse diagnostics (`effective_rank`, `is_collapsed`) plus optional VQ `token_match_rate` / `sequence_exact_match`.
 2. **Pillar 3 — Zero-Shot OOD Cumulative Action Probe**:
    - Trains the fixed 2-layer MLP **strictly on `baseline` training folds**, then evaluates zero-shot on held-out `baseline` (ID) and all OOD perturbations (`App-OOD`, `View-OOD`, `Comp-OOD`).
    - Primary metric: standardized MSE **`mse_norm` ↓** (`0.0` = exact prediction, `1.0` = mean-prediction baseline), together with **`ood_mse_gap` ($\Delta\text{MSE} = \text{MSE}_{\text{OOD}} - \text{MSE}_{\text{ID}}$ ↓)**, `Dir-Cos`, component MSEs (`position`, `rotation`, `gripper`), plus breakdowns by condition, task, primitive phase, and head RGB shift.

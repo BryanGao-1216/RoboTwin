@@ -54,6 +54,11 @@ class Camera:
         self.static_camera_config = []
         self.head_camera_type = kwags["camera"].get("head_camera_type", "D435")
         self.wrist_camera_type = kwags["camera"].get("wrist_camera_type", "D435")
+        self.head_camera_fovy = kwags["camera"].get("head_camera_fovy")
+        self.head_camera_position = kwags["camera"].get("head_camera_position")
+        self.head_camera_pos_offset = kwags["camera"].get("head_camera_pos_offset")
+        self.head_camera_forward = kwags["camera"].get("head_camera_forward")
+        self.head_camera_left = kwags["camera"].get("head_camera_left")
 
         self.collect_head_camera = kwags["camera"].get("collect_head_camera", True)
         self.collect_wrist_camera = kwags["camera"].get("collect_wrist_camera", True)
@@ -89,12 +94,14 @@ class Camera:
         # sensor_mount_actor = scene.create_actor_builder().build_kinematic()
 
         # camera_args = get_camera_config()
-        def create_camera(camera_info, random_head_camera_dis=0):
+        def create_camera(camera_info, random_head_camera_dis=0, fovy_override=None):
             if camera_info["type"] not in camera_args.keys():
                 raise ValueError(f"Camera type {camera_info['type']} not supported")
 
-            camera_config = camera_args[camera_info["type"]]
-            cam_pos = np.array(camera_info["position"])
+            camera_config = dict(camera_args[camera_info["type"]])
+            if fovy_override is not None:
+                camera_config["fovy"] = float(fovy_override)
+            cam_pos = np.array(camera_info["position"], dtype=float)
             vector = np.random.randn(3)
             random_dir = vector / np.linalg.norm(vector)
             cam_pos = cam_pos + random_dir * np.random.uniform(low=0, high=random_head_camera_dis)
@@ -171,7 +178,21 @@ class Camera:
         # self.static_sensor_camera_list = []
         self.static_camera_name = []
         # static camera list
-        for i, camera_info in enumerate(self.static_camera_info_list):
+        for i, raw_camera_info in enumerate(self.static_camera_info_list):
+            camera_info = dict(raw_camera_info)
+            if camera_info["name"] == "head_camera":
+                if self.head_camera_position is not None:
+                    camera_info["position"] = list(self.head_camera_position)
+                if self.head_camera_pos_offset is not None:
+                    camera_info["position"] = (
+                        np.asarray(camera_info["position"], dtype=float)
+                        + np.asarray(self.head_camera_pos_offset, dtype=float)
+                    ).tolist()
+                if self.head_camera_forward is not None:
+                    camera_info["forward"] = list(self.head_camera_forward)
+                if self.head_camera_left is not None:
+                    camera_info["left"] = list(self.head_camera_left)
+
             if camera_info.get("forward") == None:
                 camera_info["forward"] = (-1 * np.array(camera_info["position"])).tolist()
             if camera_info.get("left") == None:
@@ -186,7 +207,8 @@ class Camera:
                     camera_info["type"] = self.head_camera_type
                     # camera, sensor_camera, camera_config = create_camera(camera_info)
                     camera, camera_config = create_camera(camera_info,
-                                                          random_head_camera_dis=self.random_head_camera_dis)
+                                                          random_head_camera_dis=self.random_head_camera_dis,
+                                                          fovy_override=self.head_camera_fovy)
                     self.static_camera_list.append(camera)
                     self.static_camera_name.append(camera_info["name"])
                     # self.static_sensor_camera_list.append(sensor_camera)

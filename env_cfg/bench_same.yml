@@ -30,4 +30,8 @@ embodiment: [piper, piper, 0.6]
 camera:
   head_camera_type: D435
   wrist_camera_type: D435
+  head_camera_fovy: 48
+  head_camera_position: [0.0, -0.65, 1.55]
+  head_camera_forward: [0.0, 0.65, -0.70]
+  head_camera_left: [-1.0, 0.0, 0.0]
 save_path: ./data

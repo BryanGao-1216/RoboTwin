@@ -436,7 +436,7 @@ def main():
 
     records = {}
     if args.bench_same_config:
-        from scripts.bench_same import conversion_inputs, export_directory, load_config
+        from scripts.bench_same import benchmark_name, conversion_inputs, export_directory, load_config
         if args.patterns:
             parser.error("Use gen_task in the benchmark YAML to select tasks for paired conversion")
         if args.max_episode is not None and args.max_episode < 1:
@@ -470,7 +470,7 @@ def main():
 
     repo_id = (
         args.repo_id
-        or (f"robotwin_{'bench_same' if cfg['subset'] == 'exact_replay' else 'bench_similar'}_v30"
+        or (f"robotwin_{benchmark_name(cfg)}_v30"
             if records else
             f"unified_{'_'.join(pattern.replace('*', 'all').replace('.', '_') for pattern in args.patterns)}".lower())
     )

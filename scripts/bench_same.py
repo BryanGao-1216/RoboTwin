@@ -155,6 +155,11 @@ def load_config(path=CONFIG):
         raise ValueError("Use [dual-arm robot] or [left robot, right robot, spacing] for embodiment")
     robot_name = "+".join(embodiment[:2])
     cfg["embodiment_dir"] = re.sub(r"[^A-Za-z0-9_]+", "_", robot_name).lower()
+    raw_bench = cfg.get("benchmark_name") or Path(path).stem
+    bench_name = str(raw_bench).replace("-", "_").lower()
+    if not re.fullmatch(r"[a-z0-9_]+", bench_name):
+        raise ValueError(f"Invalid benchmark_name: {raw_bench}")
+    cfg["benchmark_name"] = bench_name
     cfg["root"] = (ROOT / Path(cfg["save_path"]).expanduser()).resolve()
 
     thresholds = dict(DEFAULT_SIMILARITY_THRESHOLDS)
@@ -165,6 +170,8 @@ def load_config(path=CONFIG):
 
 
 def benchmark_name(cfg):
+    if cfg.get("benchmark_name"):
+        return cfg["benchmark_name"]
     return "bench_same" if cfg.get("subset", "exact_replay") == "exact_replay" else "bench_similar"
 
 

@@ -1,4 +1,4 @@
-"""Deterministic manifest builder: dual-arm Piper 5-fold splits + cumulative chunk targets."""
+"""Deterministic manifest builder: Aloha-AgileX 5-fold splits + cumulative chunk targets."""
 from __future__ import annotations
 
 import hashlib
@@ -155,7 +155,7 @@ def build_manifest_from_tables(
     fps: int = 15,
     out_dir: str | Path | None = None,
 ) -> BenchmarkManifest:
-    """Build deterministic paired chunk manifest strictly for dual-arm Piper."""
+    """Build deterministic paired chunk manifest strictly for Aloha-AgileX."""
     exact_records = [
         r for r in pairing
         if r.get("subset", "exact_replay") == "exact_replay" and not _is_excluded_view_record(r)
@@ -163,7 +163,7 @@ def build_manifest_from_tables(
     if not exact_records:
         raise ValueError("No exact_replay visual-perturbation records found in pairing metadata")
 
-    # Enforce fixed dual-arm Piper embodiment only
+    # Enforce fixed Aloha-AgileX embodiment only
     embodiments = sorted({str(r.get("embodiment", "")) for r in exact_records})
     if embodiments != [EMBODIMENT]:
         raise ValueError(
@@ -348,7 +348,7 @@ def build_manifest(
     dataset_root: str | Path,
     out_dir: str | Path,
 ) -> BenchmarkManifest:
-    """Load a dual-arm Piper LeRobot v3 dataset and write manifest.npz + manifest_meta.json."""
+    """Load an Aloha-AgileX LeRobot v3 dataset and write manifest.npz + manifest_meta.json."""
     ds = LeRobotBenchmarkDataset(dataset_root)
     episodes = ds.load_episode_tables()
     instructions = {

@@ -1,4 +1,4 @@
-"""Frozen benchmark protocol constants (strictly dual-arm Piper).
+"""Frozen benchmark protocol constants (strictly Aloha-AgileX).
 
 All non-model evaluation settings are locked here so that scores across
 different LAMs / VLMs are strictly comparable.
@@ -10,8 +10,8 @@ from typing import Any
 
 PROTOCOL_VERSION = "1.0"
 
-# --- Fixed dual-arm Piper embodiment & 14D Cartesian target schema ---
-EMBODIMENT = "piper_piper"
+# --- Fixed Aloha-AgileX embodiment & 14D Cartesian target schema ---
+EMBODIMENT = "aloha_agilex"
 STATE_DIM = 14
 POSE_ACTION_DIM = 12
 GRIPPER_NUM_CLASSES = 3      # 0: close (-1), 1: hold (0), 2: open (+1)

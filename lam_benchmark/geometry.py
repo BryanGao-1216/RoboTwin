@@ -1,4 +1,4 @@
-"""SO(3) geometry and dual-arm Piper 14D cumulative chunk-action computation in pure NumPy."""
+"""SO(3) geometry and Aloha-AgileX 14D cumulative chunk-action computation in pure NumPy."""
 from __future__ import annotations
 
 import numpy as np
@@ -11,7 +11,7 @@ from .protocol import (
 )
 
 
-# Fixed dual-arm Piper 14D layout:
+# Fixed Aloha-AgileX 14D layout:
 #   left:  pos [0:3], rotvec [3:6], gripper [6:7]
 #   right: pos [7:10], rotvec [10:13], gripper [13:14]
 ARM_SLICES = (
@@ -140,10 +140,10 @@ def compute_cumulative_action(
     start_indices: np.ndarray,
     end_indices: np.ndarray,
 ) -> np.ndarray:
-    """Compute 14D dual-arm Piper Cartesian cumulative change over each chunk [start, end]."""
+    """Compute 14D Aloha-AgileX Cartesian cumulative change over each chunk [start, end]."""
     states = np.asarray(states, dtype=np.float64)
     if states.ndim != 2 or states.shape[1] != STATE_DIM:
-        raise ValueError(f"Expected 14D dual-arm Piper Cartesian state, got shape {states.shape}")
+        raise ValueError(f"Expected 14D Aloha-AgileX Cartesian state, got shape {states.shape}")
     s_idx = np.asarray(start_indices, dtype=np.int64)
     e_idx = np.asarray(end_indices, dtype=np.int64)
     start_s = states[s_idx]

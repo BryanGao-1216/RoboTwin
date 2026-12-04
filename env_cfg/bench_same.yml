@@ -26,7 +26,7 @@ visual_options:
   layout_max_props: 3
 seed: 0
 fps: 15
-embodiment: [piper, piper, 0.6]
+embodiment: [aloha-agilex]
 camera:
   head_camera_type: D435
   wrist_camera_type: D435

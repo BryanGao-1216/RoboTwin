@@ -8,7 +8,7 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
 
 | Setting | Fixed Value |
 | :--- | :--- |
-| Embodiment (`EMBODIMENT`) | Dual-arm Piper (`piper_piper`, `[piper, piper, 0.6]`) |
+| Embodiment (`EMBODIMENT`) | Aloha-AgileX (`aloha_agilex`, `[aloha-agilex]`) |
 | Chunk horizon (`CHUNK_SIZE`) | `15` frames ($1.0\text{s}$ @ 15 fps) |
 | Sampling stride (`SAMPLE_STRIDE`) | `5` frames |
 | Target space (`ACTION_SPACE`) | Cartesian cumulative change (`12D` dual-arm continuous pose $p_{t+15}-p_t$, exact $\mathrm{SO}(3)$ $\log(R_{t+15}R_t^\top)$ + dual-arm 3-class discrete gripper transition $\Delta g \in \{-1, 0, +1\}$) |
@@ -34,8 +34,8 @@ To guarantee strict cross-model comparability, all non-model evaluation settings
 
 ```bash
 python -m lam_benchmark.evaluate build-manifest \
-  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
-  --out-dir lam_benchmark/manifests/bench_same_piper_v1
+  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
+  --out-dir lam_benchmark/manifests/bench_same_v1
 ```
 
 ### 2. Extract features from your LAM (two ways)
@@ -63,8 +63,8 @@ class MyLAMAdapter(BaseLAMAdapter):
 
 ```bash
 python -m lam_benchmark.evaluate extract \
-  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_piper_v30 \
-  --manifest-dir lam_benchmark/manifests/bench_same_piper_v1 \
+  --dataset-root /home/gaowenbin/workspace/datasets/robotwin-same/robotwin_bench_same_v30 \
+  --manifest-dir lam_benchmark/manifests/bench_same_v1 \
   --adapter my_lam_adapter.py:MyLAMAdapter \
   --adapter-kwargs '{"ckpt_path": "/path/to/ckpt.pt"}' \
   --out lam_benchmark/cache/my_lam_v1.npz
@@ -78,7 +78,7 @@ Load `manifest.npz` (`start_global_index`, `end_global_index`, `episode_index`, 
 
 ```bash
 python -m lam_benchmark.evaluate score \
-  --manifest-dir lam_benchmark/manifests/bench_same_piper_v1 \
+  --manifest-dir lam_benchmark/manifests/bench_same_v1 \
   --features lam_benchmark/cache/my_lam_v1.npz \
   --out-dir lam_benchmark/results/my_lam_v1
 ```

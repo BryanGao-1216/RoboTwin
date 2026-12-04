@@ -9,7 +9,7 @@ gen_task:
 perturbations: [background, lighting, appearance, robot, layout]
 seed: 0
 fps: 15
-embodiment: [piper, piper, 0.6]
+embodiment: [aloha-agilex]
 camera:
   head_camera_type: D435
   wrist_camera_type: D435

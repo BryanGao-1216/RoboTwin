@@ -51,7 +51,7 @@ def _make_synthetic_dataset(
     n_tasks: int = 2,
     sources_per_task: int = 10,
     frames_per_ep: int = 90,
-    embodiment: str = "piper_piper",
+    embodiment: str = "aloha_agilex",
 ):
     rng = np.random.default_rng(123)
     perts = ["baseline", "background", "lighting", "appearance", "camera_static", "combined", "combined_cam"]
@@ -188,8 +188,8 @@ class TestManifestAndMetrics(unittest.TestCase):
         self.pairing, self.episodes = _make_synthetic_dataset(n_tasks=2, sources_per_task=10, frames_per_ep=90)
 
     def test_manifest_stratification_pairing_and_reload(self):
-        # Non-piper embodiment must be strictly rejected
-        bad_pairing, bad_episodes = _make_synthetic_dataset(n_tasks=1, sources_per_task=5, embodiment="aloha_agilex")
+        # Non-aloha_agilex embodiment must be strictly rejected
+        bad_pairing, bad_episodes = _make_synthetic_dataset(n_tasks=1, sources_per_task=5, embodiment="piper_piper")
         with self.assertRaises(ValueError):
             build_manifest_from_tables(bad_pairing, bad_episodes)
 
@@ -198,7 +198,7 @@ class TestManifestAndMetrics(unittest.TestCase):
                 self.pairing, self.episodes,
                 out_dir=tmp,
             )
-            self.assertEqual(m.meta["embodiment"], "piper_piper")
+            self.assertEqual(m.meta["embodiment"], "aloha_agilex")
             self.assertEqual(m.meta["chunk_size"], 15)
             self.assertEqual(m.meta["sample_stride"], 5)
             self.assertEqual(m.meta["action_space"], "cartesian")
@@ -336,7 +336,7 @@ class TestManifestAndMetrics(unittest.TestCase):
             self.assertIn("frozen_proto_lam", proc.stdout)
             report = json.loads((out_dir / "report.json").read_text(encoding="utf-8"))
             self.assertEqual(report["summary"]["protocol_version"], "1.0")
-            self.assertEqual(report["summary"]["embodiment"], "piper_piper")
+            self.assertEqual(report["summary"]["embodiment"], "aloha_agilex")
             self.assertEqual(report["summary"]["action_space"], "cartesian")
             self.assertEqual(report["summary"]["chunk_size"], 15)
             self.assertEqual(report["summary"]["probe"], "mlp_2layer")

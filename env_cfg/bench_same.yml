@@ -1,5 +1,5 @@
 subset: exact_replay
-episode_num: 20
+episode_num: 10
 gen_task:
   - click_bell
   - place_object_scale

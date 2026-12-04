@@ -2,7 +2,7 @@
 # episodes per listed condition. A baseline is always included for each source.
 episode_num: 1
 gen_task:
-  - place_object_scale
+  - shake_bottle
 # Each entry produces a separate version. background swaps table/wall textures,
 # appearance changes the task objects' materials, robot changes the arm materials,
 # and layout adds visible distractors without collision bodies.
